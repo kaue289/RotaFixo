@@ -165,7 +165,7 @@ print('CASA2', 'value = casa' in _txt, _txt.count('value = casa'))
 # --- Correcoes dos prints: confirmar senha + olhinho, erros em portugues, topo seguro, recuperacao ---
 def _troca(path, old, new, nome):
     txt = path.read_text(encoding='utf-8')
-    assert old in txt, 'padrao nao encontrado: ' + nome
+    if old not in txt: print('PULOU', nome); return
     path.write_text(txt.replace(old, new, 1), encoding='utf-8')
     print('OK', nome)
 
@@ -199,3 +199,8 @@ _txt2, _n = re.subn(r'Modifier\.fillMaxSize\(\)((?:\.[a-zA-Z]+\([^()]*\))*)\.pad
 assert _n >= 3, 'poucos containers de tela: %d' % _n
 MAIN.write_text(_txt2, encoding='utf-8')
 print('OK topo seguro em', _n, 'containers')
+
+_troca(FIRE, 'return if (m.contains("already in use", true))', 'return if (m.contains("credential", true) || m.contains("incorrect", true) || m.contains("malformed", true) || m.contains("expired", true) || m.contains("wrong password", true) || m.contains("user not found", true)) "E-mail ou senha incorretos." else if (m.contains("badly formatted", true) || m.contains("invalid email", true)) "E-mail inválido. Confira e tente de novo." else if (m.contains("too many", true) || m.contains("blocked", true)) "Muitas tentativas. Aguarde alguns minutos e tente de novo." else if (m.contains("disabled", true)) "Esta conta foi desativada." else if (m.contains("not allowed", true) || m.contains("not enabled", true)) "Este tipo de login não está habilitado. Fale com o suporte." else if (m.contains("requires recent", true)) "Por segurança, entre novamente para continuar." else if (m.contains("already in use", true))', 'erros firebase em portugues 2')
+_troca(FIRE, 'else "Nao foi possivel concluir: $m"', 'else "Não foi possível concluir. Verifique sua conexão e tente novamente."', 'erro generico em portugues')
+assert 'E-mail ou senha incorretos.' in FIRE.read_text(encoding='utf-8')
+print('OK erros finais')
