@@ -190,6 +190,7 @@ for trecho in ['ESPERANDO_CLIENTE', 'Exportar texto', 'Exportar PDF', 'Cliente a
     contem(trecho)
 assert not any('Text("Dinheiro"' in p.read_text(encoding='utf-8') for p in arquivos()), 'titulo Dinheiro ainda existe'
 print('AJUSTES OK - atualizacao completa aplicada')
-rep('OutlinedTextField(value = forma, onValueChange = { forma = it }, label = { Text("Forma (Pix ou Dinheiro)") }, modifier = Modifier.fillMaxWidth())', 'Text("Forma do adiantamento")\n                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Dinheiro", "Pix").forEach { op -> if (forma == op) Button(onClick = { forma = op }) { Text(op) } else OutlinedButton(onClick = { forma = op }) { Text(op) } } }')
+rep_re(r'OutlinedTextField\(value = forma[\s\S]*?Modifier\.fillMaxWidth\(\)\)', 'Text("Forma do adiantamento")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Dinheiro", "Pix").forEach { op -> if (forma == op) Button(onClick = { forma = op }) { Text(op) } else OutlinedButton(onClick = { forma = op }) { Text(op) } } }')
 contem('Forma do adiantamento')
 print('ADIANTAMENTO FORMA OK')
