@@ -245,8 +245,8 @@ jobs:
           )
 
           data class RotaFixoState(
-              val nomeEntregador: String = "Kaue",
-              val nomeLoja: String = "Don Vitor Burguer",
+              val nomeEntregador: String = "",
+              val nomeLoja: String = "",
               val turno: TipoTurno = TipoTurno.NOITE,
               val horaInicio: String = "19:00",
               val horaFim: String = "02:00",
@@ -254,25 +254,25 @@ jobs:
               val valorDiaria: Double = 0.0,
               val veiculo: String = "Moto",
               val metaReaisPorKm: Double = 1.50,
-              val enderecoCasa: String = "Minha Casa",
-              val enderecoLoja: String = "Don Vitor Burguer",
+              val enderecoCasa: String = "Minha Casa", val cadastroConcluido: Boolean = false, val email: String = "", val telefone: String = "", val senhaHash: String = "",
+              val enderecoLoja: String = "",
               val casaLat: Double = 0.0,
               val casaLng: Double = 0.0,
               val lojaLat: Double = 0.0,
               val lojaLng: Double = 0.0,
-              val modeloMoto: String = "Honda CG 160",
-              val placaMoto: String = "Fixo 2024",
-              val odometroKm: Double = 32644.8,
-              val pneuTraseiroPsi: Int = 40,
-              val pneuDianteiroPsi: Int = 37,
-              val ultimaCalibragem: String = "26/12/2026",
+              val modeloMoto: String = "",
+              val placaMoto: String = "",
+              val odometroKm: Double = 0.0,
+              val pneuTraseiroPsi: Int = 0,
+              val pneuDianteiroPsi: Int = 0,
+              val ultimaCalibragem: String = "",
               val lembreteSemanas: Int = 1,
-              val kmUltimaTrocaOleo: Double = 32000.0,
+              val kmUltimaTrocaOleo: Double = 0.0,
               val intervaloOleoKm: Double = 1000.0,
-              val tipoOleo: String = "Mobil 20W50",
-              val objetivoNome: String = "Cofrinho dívida",
-              val objetivoMeta: Double = 100.0,
-              val objetivoGuardado: Double = 21.0,
+              val tipoOleo: String = "",
+              val objetivoNome: String = "",
+              val objetivoMeta: Double = 0.0,
+              val objetivoGuardado: Double = 0.0,
               val estadoTurno: EstadoTurno = EstadoTurno.NAO_INICIADO,
               val proximoSaidaId: Long = 1L,
               val entregas: List<Entrega> = emptyList(),
@@ -333,7 +333,7 @@ jobs:
 
               fun save(ctx: Context, s: RotaFixoState) {
                   val obj = JSONObject().apply {
-                      put("nomeEntregador", s.nomeEntregador)
+                      put("nomeEntregador", s.nomeEntregador); put("cadastroConcluido", s.cadastroConcluido); put("email", s.email); put("telefone", s.telefone); put("senhaHash", s.senhaHash)
                       put("nomeLoja", s.nomeLoja)
                       put("turno", s.turno.name)
                       put("horaInicio", s.horaInicio)
@@ -451,8 +451,8 @@ jobs:
                           }
                       }
                       RotaFixoState(
-                          nomeEntregador = o.optString("nomeEntregador", "Kaue"),
-                          nomeLoja = o.optString("nomeLoja", "Don Vitor Burguer"),
+                          nomeEntregador = o.optString("nomeEntregador", ""), cadastroConcluido = o.optBoolean("cadastroConcluido", false), email = o.optString("email", ""), telefone = o.optString("telefone", ""), senhaHash = o.optString("senhaHash", ""),
+                          nomeLoja = o.optString("nomeLoja", ""),
                           turno = TipoTurno.valueOf(o.optString("turno", "NOITE")),
                           horaInicio = o.optString("horaInicio", "19:00"),
                           horaFim = o.optString("horaFim", "02:00"),
@@ -461,24 +461,24 @@ jobs:
                           veiculo = o.optString("veiculo", "Moto"),
                           metaReaisPorKm = o.optDouble("metaReaisPorKm", 1.5),
                           enderecoCasa = o.optString("enderecoCasa", "Minha Casa"),
-                          enderecoLoja = o.optString("enderecoLoja", "Don Vitor Burguer"),
+                          enderecoLoja = o.optString("enderecoLoja", ""),
                           casaLat = o.optDouble("casaLat", 0.0),
                           casaLng = o.optDouble("casaLng", 0.0),
                           lojaLat = o.optDouble("lojaLat", 0.0),
                           lojaLng = o.optDouble("lojaLng", 0.0),
-                          modeloMoto = o.optString("modeloMoto", "Honda CG 160"),
-                          placaMoto = o.optString("placaMoto", "Fixo 2024"),
-                          odometroKm = o.optDouble("odometroKm", 32644.8),
-                          pneuTraseiroPsi = o.optInt("pneuTraseiroPsi", 40),
-                          pneuDianteiroPsi = o.optInt("pneuDianteiroPsi", 37),
-                          ultimaCalibragem = o.optString("ultimaCalibragem", "26/12/2026"),
+                          modeloMoto = o.optString("modeloMoto", ""),
+                          placaMoto = o.optString("placaMoto", ""),
+                          odometroKm = o.optDouble("odometroKm", 0.0),
+                          pneuTraseiroPsi = o.optInt("pneuTraseiroPsi", 0),
+                          pneuDianteiroPsi = o.optInt("pneuDianteiroPsi", 0),
+                          ultimaCalibragem = o.optString("ultimaCalibragem", ""),
                           lembreteSemanas = o.optInt("lembreteSemanas", 1),
-                          kmUltimaTrocaOleo = o.optDouble("kmUltimaTrocaOleo", 32000.0),
+                          kmUltimaTrocaOleo = o.optDouble("kmUltimaTrocaOleo", 0.0),
                           intervaloOleoKm = o.optDouble("intervaloOleoKm", 1000.0),
-                          tipoOleo = o.optString("tipoOleo", "Mobil 20W50"),
-                          objetivoNome = o.optString("objetivoNome", "Cofrinho dívida"),
-                          objetivoMeta = o.optDouble("objetivoMeta", 100.0),
-                          objetivoGuardado = o.optDouble("objetivoGuardado", 21.0),
+                          tipoOleo = o.optString("tipoOleo", ""),
+                          objetivoNome = o.optString("objetivoNome", ""),
+                          objetivoMeta = o.optDouble("objetivoMeta", 0.0),
+                          objetivoGuardado = o.optDouble("objetivoGuardado", 0.0),
                           estadoTurno = EstadoTurno.valueOf(o.optString("estadoTurno", "NAO_INICIADO")),
                           proximoSaidaId = o.optLong("proximoSaidaId", 1L),
                           entregas = entregas,
@@ -835,7 +835,7 @@ jobs:
                   RotaStorage.save(ctx, novo)
               }
 
-              LaunchedEffect(Unit) {
+              if (!state.cadastroConcluido) { CadastroInicialScreen(state) { persist(it) }; return }; LaunchedEffect(Unit) {
                   TrackingForegroundService.estadoTurnoAtual = state.estadoTurno
                   TrackingForegroundService.casaLat = state.casaLat
                   TrackingForegroundService.casaLng = state.casaLng
@@ -1090,7 +1090,7 @@ jobs:
                               Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                   Column {
                                       Text("Entregas", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                                      Text("Hoje • ${state.entregas.size} lançadas", color = ColorsRF.Muted, fontSize = 12.sp)
+                                      Text(" • ${state.entregas.size} lançadas", color = ColorsRF.Muted, fontSize = 12.sp)
                                   }
                                   IconButton(onClick = { entregaEditando = null; showNovaEntrega = true }) {
                                       Icon(Icons.Default.AddCircle, null, tint = ColorsRF.Orange, modifier = Modifier.size(32.dp))
@@ -1209,7 +1209,7 @@ jobs:
                                       Text(RotaCalculator.formatBrl(state.objetivoGuardado), color = Color.White, fontWeight = FontWeight.Bold)
                                   }
                                   Text("Meta: ${RotaCalculator.formatBrl(state.objetivoMeta)} • Faltam ${RotaCalculator.formatBrl(falta)}", color = ColorsRF.Muted, fontSize = 12.sp)
-                                  LinearProgressIndicator(progress = { (state.objetivoGuardado / state.objetivoMeta).toFloat().coerceIn(0f, 1f) }, color = ColorsRF.Orange, trackColor = ColorsRF.Border, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                                  LinearProgressIndicator(progress = { (if (state.objetivoMeta > 0) state.objetivoGuardado / state.objetivoMeta else 0.0).toFloat().coerceIn(0f, 1f) }, color = ColorsRF.Orange, trackColor = ColorsRF.Border, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                               }
                               CardRF {
                                   Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1493,7 +1493,7 @@ jobs:
           }
 
           @Composable
-          fun CardRF(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+          fun CadastroInicialScreen(state: RotaFixoState, onDone: (RotaFixoState) -> Unit) { var etapa by remember { mutableStateOf(1) }; var nome by remember { mutableStateOf("") }; var email by remember { mutableStateOf("") }; var senha by remember { mutableStateOf("") }; var telefone by remember { mutableStateOf("") }; var nomeLoja by remember { mutableStateOf("") }; var enderecoLoja by remember { mutableStateOf("") }; var modeloMoto by remember { mutableStateOf("") }; var placa by remember { mutableStateOf("") }; var odometro by remember { mutableStateOf("") }; var objetivo by remember { mutableStateOf("") }; var valorObjetivo by remember { mutableStateOf("") }; var erro by remember { mutableStateOf("") }; val campoCores = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedLabelColor = ColorsRF.Orange, unfocusedLabelColor = ColorsRF.Muted, focusedBorderColor = ColorsRF.Orange, unfocusedBorderColor = ColorsRF.Border); fun hashSenha(): String { val bytes = java.security.MessageDigest.getInstance("SHA-256").digest((email.trim().lowercase() + ":" + senha).toByteArray(Charsets.UTF_8)); return bytes.joinToString("") { "%02x".format(it) } }; fun concluir(comObjetivo: Boolean) { val km = odometro.filter { it.isDigit() }.toIntOrNull() ?: 0; onDone(state.copy(cadastroConcluido = true, nomeEntregador = nome.trim(), email = email.trim(), telefone = telefone.trim(), senhaHash = hashSenha(), nomeLoja = nomeLoja.trim(), enderecoLoja = enderecoLoja.trim(), modeloMoto = modeloMoto.trim(), placaMoto = placa.trim().uppercase(), odometroKm = km.toDouble(), objetivoNome = if (comObjetivo) objetivo.trim() else "", objetivoMeta = if (comObjetivo) (valorObjetivo.replace(",", ".").toDoubleOrNull() ?: 0.0) else 0.0, objetivoGuardado = 0.0)) }; Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { Text("Bem-vindo ao RotaFixo", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold); Text("Etapa " + etapa + " de 3 - seus dados ficam salvos neste aparelho", color = ColorsRF.Muted); if (erro.isNotEmpty()) Text(erro, color = ColorsRF.Red, fontWeight = FontWeight.Bold); when (etapa) { 1 -> { Text("Criar conta", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold); OutlinedTextField(nome, { nome = it }, label = { Text("Nome") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = campoCores); OutlinedTextField(email, { email = it }, label = { Text("E-mail") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = campoCores, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)); OutlinedTextField(senha, { senha = it }, label = { Text("Senha") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = campoCores, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)); OutlinedTextField(telefone, { telefone = it }, label = { Text("Telefone") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = campoCores, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)); Button(onClick = { erro = when { nome.isBlank() -> "Informe seu nome."; !email.contains("@") || !email.contains(".") -> "Informe um e-mail válido."; senha.length < 4 -> "A senha deve ter pelo menos 4 caracteres."; telefone.isBlank() -> "Informe seu telefone."; else -> "" }; if (erro.isEmpty()) etapa = 2 }, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = ColorsRF.Orange)) { Text("Continuar", fontWeight = FontWeight.Bold) } }; 2 -> { Text("Loja e moto", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold); OutlinedTextField(nomeLoja, { nomeLoja = it }, label = { Text("Nome da loja/estabelecimento") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = campoCores); OutlinedTextField(enderecoLoja, { enderecoLoja = it }, label = { Text("Endereço da loja/estabelecimento") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = campoCores); OutlinedTextField(modeloMoto, { modeloMoto = it }, label = { Text("Modelo da moto") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = campoCores); OutlinedTextField(placa, { placa = it }, label = { Text("Placa da moto (opcional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = campoCores); OutlinedTextField(odometro, { odometro = it }, label = { Text("Odômetro atual em km (opcional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = campoCores, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)); Button(onClick = { erro = when { enderecoLoja.isBlank() -> "Informe o endereço da loja/estabelecimento."; modeloMoto.isBlank() -> "Informe o modelo da moto."; else -> "" }; if (erro.isEmpty()) etapa = 3 }, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = ColorsRF.Orange)) { Text("Continuar", fontWeight = FontWeight.Bold) }; TextButton(onClick = { erro = ""; etapa = 1 }) { Text("Voltar") } }; else -> { Text("Você tem um objetivo financeiro?", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold); OutlinedTextField(objetivo, { objetivo = it }, label = { Text("Qual é o objetivo? Ex.: comprar uma moto") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = campoCores); OutlinedTextField(valorObjetivo, { valorObjetivo = it }, label = { Text("Valor do objetivo em R$") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = campoCores, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)); Button(onClick = { val valor = valorObjetivo.replace(",", ".").toDoubleOrNull() ?: 0.0; erro = when { objetivo.isBlank() -> "Informe qual é o objetivo ou toque em pular."; valor <= 0.0 -> "Informe o valor do objetivo ou toque em pular."; else -> "" }; if (erro.isEmpty()) concluir(true) }, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = ColorsRF.Orange)) { Text("Concluir cadastro", fontWeight = FontWeight.Bold) }; OutlinedButton(onClick = { concluir(false) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Não tenho objetivo / Pular") }; TextButton(onClick = { erro = ""; etapa = 2 }) { Text("Voltar") } } } } }; @Composable fun CardRF(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
               Surface(modifier = modifier.fillMaxWidth(), color = ColorsRF.Card, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, ColorsRF.Border)) {
                   Column(Modifier.padding(13.dp), content = content)
               }
