@@ -479,7 +479,7 @@ jobs:
                           historico = hist
                       )
                   } catch (_: Exception) {
-                      RotaFixoState()
+                      RotaFixoState() } }
                   }
               EOF
 
