@@ -56,6 +56,14 @@ fun relatorioTextoRF(state: RotaFixoState, esperaCasaSeg: Long, esperaLojaSeg: L
     appendLine("Cliente nao localizado - lanche: ${state.entregas.count { it.naoLocalizadoOpcao == "LANCHE" }} | taxa: ${state.entregas.count { it.naoLocalizadoOpcao == "TAXA" }} | lanche e taxa: ${state.entregas.count { it.naoLocalizadoOpcao == "AMBOS" }} | entregar para a loja: ${state.entregas.count { it.naoLocalizadoOpcao == "LOJA" }}")
     appendLine("Cliente apareceu depois e quis o pedido de novo: ${state.entregas.count { it.clienteApareceu }}")
     appendLine("Endereco errado - perto sem taxa extra: ${state.entregas.count { it.enderecoErradoOpcao == "PERTO_SEM_TAXA_EXTRA" }} | longe com taxa extra: ${state.entregas.count { it.enderecoErradoOpcao == "LONGE_COM_TAXA_EXTRA" }} | cancelado pela loja: ${state.entregas.count { it.enderecoErradoOpcao == "CANCELADO_PELA_LOJA" }}")
+    val totalAdiant = state.adiantamentos.sumOf { it.valor }
+    val ganhoTaxas = RotaCalculator.ganhoNoite(state)
+    val jaDescontou = minOf(totalAdiant, ganhoTaxas)
+    val faltaDescontar = maxOf(0.0, totalAdiant - ganhoTaxas)
+    val aindaRecebe = maxOf(0.0, ganhoTaxas - totalAdiant)
+    appendLine("Adiantamento recebido para descontar nas entregas: R$ %.2f".format(totalAdiant))
+    state.adiantamentos.forEach { appendLine("  Adiantamento: R$ %.2f | forma: ${it.forma} | origem: ${it.origem} | ${it.obs}".format(it.valor)) }
+    appendLine("Ja descontou nas entregas: R$ %.2f | Falta descontar nas proximas: R$ %.2f | Ainda recebe: R$ %.2f".format(jaDescontou, faltaDescontar, aindaRecebe))
     appendLine("---")
     state.entregas.forEach { e ->
         appendLine("${e.horario} ${e.endereco} | ${e.status} | taxa R$ %.2f | espera cliente ${fmtTempoRF(e.esperaClienteSegundos)}".format(e.taxaBase))
