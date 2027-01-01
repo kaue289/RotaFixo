@@ -120,7 +120,7 @@ fun AcoesEntregaRF(e: Entrega, state: RotaFixoState, onStateChange: (RotaFixoSta
     }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (e.status == StatusEntrega.NAO_LOCALIZADO) Button(onClick = { upd(pararEspera().copy(status = StatusEntrega.ENTREGUE, naoLocalizadoOpcao = "", clienteApareceu = true)) }) { Text("Cliente apareceu") }
-        OutlinedButton(onClick = { upd(e.copy(temRetorno = !it.temRetorno, retornoValor = state.valorRetorno)) }) { Text("Retorno") }
+        OutlinedButton(onClick = { upd(e.copy(temRetorno = !e.temRetorno, retornoValor = state.valorRetorno)) }) { Text("Retorno") }
         OutlinedButton(onClick = { dlgExcluir = true }) { Text("Excluir") }
     }
     if (dlgNao) AlertDialog(onDismissRequest = { dlgNao = false }, title = { Text("Cliente nao localizado") }, text = { Column {
