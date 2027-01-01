@@ -31,7 +31,7 @@ rep_re(r'val status: StatusEntrega = StatusEntrega\.PENDENTE,?', 'val status: St
 rep_re(r'(val valorDiaria: Double = [0-9.]+,)', r'\1\n    val valorRetorno: Double = 2.0,')
 rep_re(r'(val esperaLojaMin: Int,)', r'\1\n    val esperaClienteMin: Int = 0,')
 rep('val entregues = state.entregas.filter { it.status == StatusEntrega.ENTREGUE }', 'val entregues = state.entregas.filter { it.status == StatusEntrega.ENTREGUE || (it.status == StatusEntrega.NAO_LOCALIZADO && it.naoLocalizadoOpcao in setOf("TAXA", "AMBOS")) }')
-rep('val retornosUnicos = entregues.filter { it.temRetorno }.map { it.saidaId }.distinct().size', 'val retornoTotal = entregues.filter { it.temRetorno }.distinctBy { it.saidaId }.sumOf { if (it.retornoValor > 0) it.retornoValor else state.valorRetorno }')
+rep('val retornosUnicos = entregues.filter { it.temRetorno }.map { it.saidaId }.distinct().count()', 'val retornoTotal = entregues.filter { it.temRetorno }.distinctBy { it.saidaId }.sumOf { if (it.retornoValor > 0) it.retornoValor else state.valorRetorno }')
 rep('retornosUnicos * 2.0', 'retornoTotal')
 rep('put("status", e.status.name)', 'put("status", e.status.name).put("esperaClienteInicio", e.esperaClienteInicio).put("esperaClienteSegundos", e.esperaClienteSegundos).put("naoLocalizadoOpcao", e.naoLocalizadoOpcao).put("enderecoErradoOpcao", e.enderecoErradoOpcao).put("clienteApareceu", e.clienteApareceu).put("retornoValor", e.retornoValor)')
 rep('status = runCatching { StatusEntrega.valueOf(o.optString("status")) }.getOrDefault(StatusEntrega.PENDENTE)', 'status = runCatching { StatusEntrega.valueOf(x.optString("status", "PENDENTE")) }.getOrDefault(StatusEntrega.PENDENTE), esperaClienteInicio = x.optLong("esperaClienteInicio"), esperaClienteSegundos = x.optLong("esperaClienteSegundos"), naoLocalizadoOpcao = x.optString("naoLocalizadoOpcao"), enderecoErradoOpcao = x.optString("enderecoErradoOpcao"), clienteApareceu = x.optBoolean("clienteApareceu"), retornoValor = x.optDouble("retornoValor", 0.0)')
@@ -174,10 +174,10 @@ RELATORIOS = '''AbaRF.RELATORIOS -> {
                 '''
 rep('AbaRF.MOTO -> {', RELATORIOS + 'AbaRF.MOTO -> {')
 rep('entregas = state.entregas + entrega', 'entregas = listOf(entrega) + state.entregas')
-rep('if (e.temRetorno) Text("Retorno (+R$ 2)", color = ColorsRF.Orange, fontSize = 12.sp)', 'AcoesEntregaRF(e, state) { persist(it) }')
-rep('Text(if (proxima.temRetorno) "Retorno ativo (+R$ 2)" else "Marcar retorno (+R$ 2)")', 'Text("Retorno")')
-rep('temRetorno = !proxima.temRetorno', 'temRetorno = !proxima.temRetorno, retornoValor = state.valorRetorno')
-rep('Text("Retorno (+R$ 2)")', 'Text("Retorno")')
+rep('if (e.temRetorno) Text("Retorno (+R$ 2)", color = ColorsRF.Orange, fontSize = 11.sp)', 'AcoesEntregaRF(e, state) { persist(it) }')
+rep('Text(if (e.temRetorno) "Retorno ativo (+R$ 2)" else "Marcar retorno (+R$ 2)")', 'Text("Retorno")')
+rep('temRetorno = !e.temRetorno', 'temRetorno = !e.temRetorno, retornoValor = state.valorRetorno')
+rep('Text("Retorno (+R$ 2)", color = ColorsRF.Muted)', 'Text("Retorno", color = ColorsRF.Muted)')
 man = pathlib.Path('app/src/main/AndroidManifest.xml')
 assert man.exists(), 'AndroidManifest nao encontrado'
 mt = man.read_text(encoding='utf-8')
