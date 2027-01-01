@@ -116,3 +116,24 @@ for _p in pathlib.Path('app').rglob('*.kt'):
     _t2 = _t.replace(r'\s', ' ').replace(r'\-', '-').replace(r'\;', ';').replace(r'\d', '[0-9]')
     if _t2 != _t: _p.write_text(_t2, encoding='utf-8')
 print('LINHA554', MAIN.read_text(encoding='utf-8').splitlines()[553][:400])
+
+_txt = MAIN.read_text(encoding='utf-8')
+def _ins(marca, pos, codigo):
+    global _txt
+    if marca not in _txt and pos >= 0: _txt = _txt[:pos] + codigo + _txt[pos:]
+_i = _txt.find('modoLogin = !modoLogin')
+_ins('Esqueci minha senha', _txt.rfind('TextButton', 0, _i), 'if (modoLogin) { TextButton(onClick = { if (email.isBlank()) erro = "Informe seu e-mail para recuperar a senha." else FirebaseSync.recuperarSenha(email, { erro = "E-mail de recuperação enviado. Confira sua caixa de entrada." }, { erro = it }) }) { Text("Esqueci minha senha") } }; ')
+_i = _txt.find('Endereço da loja')
+_j = _txt.find('fillMaxWidth())', _i)
+_ins('Voltar para casa entre entregas', _j + 15 if _j >= 0 else -1, '; Row(verticalAlignment = Alignment.CenterVertically) { Text("Voltar para casa entre entregas", Modifier.weight(1f)); Switch(voltarCasa, { voltarCasa = it }) }; if (voltarCasa) { OutlinedTextField(value = casa, onValueChange = { casa = it }, label = { Text("Endereço de casa") }, modifier = Modifier.fillMaxWidth()) } else { Text("Você espera só na loja: o app não mostra volta para casa.") }')
+_i = _txt.find('Avisos sonoros')
+_j = _txt.find('})}', _txt.find('avisosSonoros = it', _i))
+_ins('Reenviar e-mail de confirmação', _j + 3 if _j >= 0 else -1, '; Row(verticalAlignment = Alignment.CenterVertically) { Text("Voltar para casa entre entregas", Modifier.weight(1f)); Switch(voltarCfg, { voltarCfg = it; persist(state.copy(voltarParaCasa = it)) }) }; if (voltarCfg) { OutlinedTextField(value = casaCfg, onValueChange = { casaCfg = it; persist(state.copy(enderecoCasa = it, casaLat = 0.0, casaLng = 0.0)) }, label = { Text("Endereço de casa") }, modifier = Modifier.fillMaxWidth()) }; TextButton(onClick = { FirebaseSync.reenviarVerificacaoEmail({ msgVerif = "E-mail de confirmação reenviado." }, { msgVerif = it }) }) { Text("Reenviar e-mail de confirmação") }; if (msgVerif.isNotEmpty()) { Text(msgVerif) }')
+_i = _txt.find('estadoTurnoLabel(state.estadoTurno)')
+_j = _txt.find(')', _txt.find('color =', _i))
+_ins('Cheguei em casa', _j + 1 if _j >= 0 else -1, '; if (state.estadoTurno == EstadoTurno.INDO_CASA && state.voltarParaCasa) { Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.AGUARDANDO_CASA, inicioEsperaCasa = System.currentTimeMillis())) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Cheguei em casa") } }; if (state.estadoTurno == EstadoTurno.INDO_LOJA) { Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.AGUARDANDO_LOJA, inicioEsperaLoja = System.currentTimeMillis())) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Cheguei na loja") } }')
+_i = _txt.find('entregas.sorted')
+print('CONTEXTO_ENTREGAS', _txt[max(0,_i-200):_i+200] if _i>=0 else 'sem sorted')
+_ins('Lançar depois: várias entregas', _txt.rfind('state.entregas', 0, _i + 10) if _i >= 0 else -1, 'Button(onClick = { showLote = true }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Lançar depois: várias entregas de uma vez") }; ')
+MAIN.write_text(_txt, encoding='utf-8')
+print('FALTANTES_OK', 'Esqueci minha senha' in _txt, 'Cheguei em casa' in _txt, 'Lançar depois' in _txt)
