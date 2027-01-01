@@ -199,10 +199,10 @@ for _campo in ['nomeEntregador', 'nomeLoja', 'modeloMoto', 'objetivoNome']:
     rep_re(r'(val ' + _campo + r': String = )"[^"]*"', r'\1""')
     rep_re(r'(optString\("' + _campo + r'", )"[^"]*"', r'\1""')
 for _campo in ['objetivoMeta', 'objetivoGuardado']:
-    rep_re(r'(val ' + _campo + r': Double = )[0-9.]+', r'\1 0.0')
-    rep_re(r'(optDouble\("' + _campo + r'", )[0-9.]+', r'\1 0.0')
+    rep_re(r'(val ' + _campo + r': Double = )[0-9.]+', r'\1' + '0.0')
+    rep_re(r'(optDouble\("' + _campo + r'", )[0-9.]+', r'\1' + '0.0')
 rep('data class Despesa(', 'data class Cofrinho(val id: Long = 0L, val nome: String = "", val meta: Double = 0.0, val guardado: Double = 0.0, val maximoPorNoite: Double = 0.0)\n\ndata class Despesa(')
-rep_re(r'(val objetivoGuardado: Double = 0\.0,)', r'\1\n            val cofrinhos: List<Cofrinho> = emptyList(),\n            val maximoGuardarNoite: Double = 0.0,')
+rep_re(r'(val objetivoGuardado: Double = +0\.0,)', r'\1\n            val cofrinhos: List<Cofrinho> = emptyList(),\n            val maximoGuardarNoite: Double = 0.0,')
 rep('put("objetivoGuardado", s.objetivoGuardado)', 'put("objetivoGuardado", s.objetivoGuardado).put("maximoGuardarNoite", s.maximoGuardarNoite).put("cofrinhos", JSONArray(s.cofrinhos.map { c -> JSONObject().put("id", c.id).put("nome", c.nome).put("meta", c.meta).put("guardado", c.guardado).put("maximoPorNoite", c.maximoPorNoite) }))')
 rep('objetivoNome = o.optString("objetivoNome", ""),', 'objetivoNome = if (o.optString("objetivoNome", "").equals("Cofrinho dívida", true) && o.optDouble("objetivoMeta", 0.0) == 100.0 && o.optDouble("objetivoGuardado", 0.0) == 21.0) "" else o.optString("objetivoNome", ""),')
 rep('objetivoMeta = o.optDouble("objetivoMeta", 0.0),', 'objetivoMeta = if (o.optString("objetivoNome", "").equals("Cofrinho dívida", true) && o.optDouble("objetivoMeta", 0.0) == 100.0 && o.optDouble("objetivoGuardado", 0.0) == 21.0) 0.0 else o.optDouble("objetivoMeta", 0.0),')
