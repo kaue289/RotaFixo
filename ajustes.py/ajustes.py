@@ -52,6 +52,10 @@ fun relatorioTextoRF(state: RotaFixoState, esperaCasaSeg: Long, esperaLojaSeg: L
     appendLine("Espera na loja: ${fmtTempoRF(esperaLojaSeg)}")
     appendLine("Espera no cliente: ${fmtTempoRF(state.entregas.sumOf { it.esperaClienteSegundos })}")
     appendLine("Retorno (valor configurado): R$ %.2f".format(state.valorRetorno))
+    appendLine("Esperando o cliente (demorando agora): ${state.entregas.count { it.status == StatusEntrega.ESPERANDO_CLIENTE }}")
+    appendLine("Cliente nao localizado - lanche: ${state.entregas.count { it.naoLocalizadoOpcao == "LANCHE" }} | taxa: ${state.entregas.count { it.naoLocalizadoOpcao == "TAXA" }} | lanche e taxa: ${state.entregas.count { it.naoLocalizadoOpcao == "AMBOS" }} | entregar para a loja: ${state.entregas.count { it.naoLocalizadoOpcao == "LOJA" }}")
+    appendLine("Cliente apareceu depois e quis o pedido de novo: ${state.entregas.count { it.clienteApareceu }}")
+    appendLine("Endereco errado - perto sem taxa extra: ${state.entregas.count { it.enderecoErradoOpcao == "PERTO_SEM_TAXA_EXTRA" }} | longe com taxa extra: ${state.entregas.count { it.enderecoErradoOpcao == "LONGE_COM_TAXA_EXTRA" }} | cancelado pela loja: ${state.entregas.count { it.enderecoErradoOpcao == "CANCELADO_PELA_LOJA" }}")
     appendLine("---")
     state.entregas.forEach { e ->
         appendLine("${e.horario} ${e.endereco} | ${e.status} | taxa R$ %.2f | espera cliente ${fmtTempoRF(e.esperaClienteSegundos)}".format(e.taxaBase))
@@ -117,9 +121,9 @@ fun AcoesEntregaRF(e: Entrega, state: RotaFixoState, onStateChange: (RotaFixoSta
             TextButton(onClick = { upd(pararEspera().copy(status = StatusEntrega.NAO_LOCALIZADO, naoLocalizadoOpcao = cod)); dlgNao = false }) { Text(rotulo) }
         } } }, confirmButton = {}, dismissButton = { TextButton(onClick = { dlgNao = false }) { Text("Cancelar") } })
     if (dlgEnd) AlertDialog(onDismissRequest = { dlgEnd = false }, title = { Text("Endereco errado") }, text = { Column {
-        TextButton(onClick = { upd(e.copy(status = StatusEntrega.EM_ROTA, enderecoErradoOpcao = "CORRIGIR_E_ENTREGAR")); dlgEnd = false }) { Text("Corrigir endereco e entregar") }
-        TextButton(onClick = { upd(e.copy(status = StatusEntrega.EM_ROTA, enderecoErradoOpcao = "NOVO_ENDERECO")); dlgEnd = false }) { Text("Entregar no novo endereco") }
-        TextButton(onClick = { upd(pararEspera().copy(status = StatusEntrega.NAO_LOCALIZADO, enderecoErradoOpcao = "VOLTAR_PARA_LOJA", naoLocalizadoOpcao = "LOJA")); dlgEnd = false }) { Text("Voltar para a loja") }
+        TextButton(onClick = { upd(e.copy(status = StatusEntrega.EM_ROTA, enderecoErradoOpcao = "PERTO_SEM_TAXA_EXTRA")); dlgEnd = false }) { Text("Perto, sem taxa extra") }
+        TextButton(onClick = { upd(e.copy(status = StatusEntrega.EM_ROTA, enderecoErradoOpcao = "LONGE_COM_TAXA_EXTRA")); dlgEnd = false }) { Text("Longe, com taxa extra") }
+        TextButton(onClick = { upd(pararEspera().copy(status = StatusEntrega.NAO_LOCALIZADO, enderecoErradoOpcao = "CANCELADO_PELA_LOJA", naoLocalizadoOpcao = "LOJA")); dlgEnd = false }) { Text("Cancelado pela loja") }
     } }, confirmButton = {}, dismissButton = { TextButton(onClick = { dlgEnd = false }) { Text("Cancelar") } })
     if (dlgExcluir) AlertDialog(onDismissRequest = { dlgExcluir = false }, title = { Text("Excluir entrega?") }, text = { Text("Excluir mesmo se ja estiver concluida.") }, confirmButton = { TextButton(onClick = { onStateChange(state.copy(entregas = state.entregas.filterNot { it.id == e.id })); dlgExcluir = false }) { Text("Excluir") } }, dismissButton = { TextButton(onClick = { dlgExcluir = false }) { Text("Cancelar") } })
 }
