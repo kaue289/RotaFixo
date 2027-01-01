@@ -40,7 +40,7 @@ rep('valorDiaria = o.optDouble("valorDiaria", 0.0)', 'valorDiaria = o.optDouble(
 rep('put("esperaLojaMin", h.esperaLojaMin)', 'put("esperaLojaMin", h.esperaLojaMin).put("esperaClienteMin", f.esperaClienteMin)')
 rep('x.getInt("esperaLojaMin")', 'x.getInt("esperaLojaMin"), esperaClienteMin = x.optInt("esperaClienteMin")')
 rep('esperaLojaMin = (telemetria.esperaLojaSeg / 60).toInt(),', 'esperaLojaMin = (telemetria.esperaLojaSeg / 60).toInt(), esperaClienteMin = (state.entregas.sumOf { it.esperaClienteSegundos } / 60).toInt(),')
-rep('"Espera loja: ${f.esperaLojaMin}min"', '"Espera casa: ${f.esperaCasaMin}min | Espera loja: ${f.esperaLojaMin}min | Espera cliente: ${f.esperaClienteMin}min"')
+rep('resumoEntregas = state.entregas.joinToString("\n")', 'resumoEntregas = "Espera casa: ${(telemetria.esperaCasaSeg / 60)}min | Espera loja: ${(telemetria.esperaLojaSeg / 60)}min | Espera cliente: ${(state.entregas.sumOf { it.esperaClienteSegundos } / 60)}min\n" + state.entregas.joinToString("\n")')
 rep('import android.os.Bundle', 'import android.os.Bundle\nimport android.content.Intent\nimport android.graphics.Paint\nimport android.graphics.pdf.PdfDocument\nimport androidx.core.content.FileProvider\nimport java.io.File\nimport java.io.FileOutputStream')
 HELPERS = '''
 fun fmtTempoRF(seg: Long): String = "%02d:%02d".format(seg / 60, seg % 60)
@@ -121,7 +121,7 @@ fun AcoesEntregaRF(e: Entrega, state: RotaFixoState, onStateChange: (RotaFixoSta
     }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (e.status == StatusEntrega.NAO_LOCALIZADO) Button(onClick = { upd(pararEspera().copy(status = StatusEntrega.ENTREGUE, naoLocalizadoOpcao = "", clienteApareceu = true)) }) { Text("Cliente apareceu") }
-        OutlinedButton(onClick = { upd(e.copy(temRetorno = !e.temRetorno, retornoValor = state.valorRetorno)) }) { Text("Retorno") }
+        OutlinedButton(onClick = { upd(e.copy(temRetorno = !it.temRetorno, retornoValor = state.valorRetorno)) }) { Text("Retorno") }
         OutlinedButton(onClick = { dlgExcluir = true }) { Text("Excluir") }
     }
     if (dlgNao) AlertDialog(onDismissRequest = { dlgNao = false }, title = { Text("Cliente nao localizado") }, text = { Column {
@@ -175,8 +175,8 @@ RELATORIOS = '''AbaRF.RELATORIOS -> {
 rep('AbaRF.MOTO -> {', RELATORIOS + 'AbaRF.MOTO -> {')
 rep('entregas = state.entregas + entrega', 'entregas = listOf(entrega) + state.entregas')
 rep('if (e.temRetorno) Text("Retorno (+R$ 2)", color = ColorsRF.Orange, fontSize = 11.sp)', 'AcoesEntregaRF(e, state) { persist(it) }')
-rep('Text(if (e.temRetorno) "Retorno ativo (+R$ 2)" else "Marcar retorno (+R$ 2)")', 'Text("Retorno")')
-rep('temRetorno = !e.temRetorno', 'temRetorno = !e.temRetorno, retornoValor = state.valorRetorno')
+rep('Text(if (proxima?.temRetorno == true) "Retorno ATIVO (+R$ 2)" else "Retorno (+R$ 2)", color = ColorsRF.Text)', 'Text("Retorno")')
+rep('temRetorno = !it.temRetorno', 'temRetorno = !it.temRetorno, retornoValor = state.valorRetorno')
 rep('Text("Retorno (+R$ 2)", color = ColorsRF.Muted)', 'Text("Retorno", color = ColorsRF.Muted)')
 man = pathlib.Path('app/src/main/AndroidManifest.xml')
 assert man.exists(), 'AndroidManifest nao encontrado'
