@@ -137,3 +137,26 @@ print('CONTEXTO_ENTREGAS', _txt[max(0,_i-200):_i+200] if _i>=0 else 'sem sorted'
 _ins('Lançar depois: várias entregas', _txt.rfind('state.entregas', 0, _i + 10) if _i >= 0 else -1, 'Button(onClick = { showLote = true }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Lançar depois: várias entregas de uma vez") }; ')
 MAIN.write_text(_txt, encoding='utf-8')
 print('FALTANTES_OK', 'Esqueci minha senha' in _txt, 'Cheguei em casa' in _txt, 'Lançar depois' in _txt)
+
+_txt = MAIN.read_text(encoding='utf-8')
+_a = _txt.find('; Row(verticalAlignment = Alignment.CenterVertically) { Text("Voltar para casa entre entregas"')
+_b = _txt.find('volta para casa.") }', _a)
+if _a >= 0 and _b >= 0 and _b - _a < 700: _txt = _txt[:_a] + _txt[_b + 20:]
+_i = _txt.find('Endereço da loja', _txt.find('CadastroInicialScreen'))
+_j = _txt.rfind('OutlinedTextField', 0, _i)
+_codigo = 'Row(verticalAlignment = Alignment.CenterVertically) { Text("Voltar para casa entre entregas", Modifier.weight(1f)); Switch(voltarCasa, { voltarCasa = it }) }; if (voltarCasa) { OutlinedTextField(value = casa, onValueChange = { casa = it }, label = { Text("Endereço de casa") }, modifier = Modifier.fillMaxWidth()) } else { Text("Você espera só na loja: o app não mostra volta para casa.") }; '
+if _j >= 0 and 'value = casa' not in _txt: _txt = _txt[:_j] + _codigo + _txt[_j:]
+MAIN.write_text(_txt, encoding='utf-8')
+print('CASA_CADASTRO', 'value = casa' in _txt, _i, _j)
+
+_txt = MAIN.read_text(encoding='utf-8')
+_a = _txt.find('Switch(voltarCasa, { voltarCasa = it })')
+if _a >= 0:
+    _a = _txt.rfind('; Row(verticalAlignment', 0, _a)
+    _b = _txt.find('volta para casa.") }', _a)
+    if _a >= 0 and _b >= 0 and _b - _a < 700: _txt = _txt[:_a] + _txt[_b + 20:]
+_i = _txt.find('Endereço da loja', _txt.find('CadastroInicialScreen'))
+_j = _txt.rfind('OutlinedTextField', 0, _i)
+if _j >= 0 and 'value = casa' not in _txt: _txt = _txt[:_j] + _codigo + _txt[_j:]
+MAIN.write_text(_txt, encoding='utf-8')
+print('CASA2', 'value = casa' in _txt, _txt.count('value = casa'))
