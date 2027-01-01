@@ -5,18 +5,27 @@ MAIN = BASE / 'MainActivity.kt'
 DATA = BASE / 'domain/RotaFixoData.kt'
 FIRE = BASE / 'domain/FirebaseSync.kt'
 SERV = BASE / 'service/TrackingForegroundService.kt'
+def achar(path, trecho, regex=False):
+    if path.exists() and ((trecho in path.read_text(encoding='utf-8')) if not regex else re.search(trecho, path.read_text(encoding='utf-8'))): return path
+    for p in BASE.rglob('*.kt'):
+        t = p.read_text(encoding='utf-8')
+        if (trecho in t) if not regex else re.search(trecho, t): return p
+    return path
 def rep(path, old, new, count=1):
+    path = achar(path, old)
     txt = path.read_text(encoding='utf-8')
     if old not in txt:
         print('TRECHO NAO ENCONTRADO em', path, ':', old[:180]); sys.exit(1)
     path.write_text(txt.replace(old, new, count), encoding='utf-8')
 def opt(path, old, new):
+    path = achar(path, old)
     txt = path.read_text(encoding='utf-8')
     if old in txt:
         path.write_text(txt.replace(old, new, 1), encoding='utf-8')
     else:
         print('opcional nao encontrado em', path, ':', old[:120])
 def rx(path, pattern, new, obrigatorio=True):
+    path = achar(path, pattern, regex=True)
     txt = path.read_text(encoding='utf-8')
     txt2, n = re.subn(pattern, lambda m: new, txt, count=1)
     if n == 0 and obrigatorio:
@@ -70,3 +79,9 @@ opt(SERV, '@Volatile var casaLat: Double = 0.0', '@Volatile var casaLat: Double 
 rx(SERV, r'private fun verificarChegada\(loc: Location\) \{', '''private fun verificarChegada(loc: Location) { if (voltarParaCasa && casaLat == 0.0 && enderecoCasa.isNotBlank()) { try { val res = android.location.Geocoder(this, java.util.Locale("pt", "BR")).getFromLocationName(enderecoCasa, 1); if (!res.isNullOrEmpty()) { casaLat = res[0].latitude; casaLng = res[0].longitude } } catch (e: Exception) { } }''', obrigatorio=False)
 opt(MAIN, 'TrackingForegroundService.casaLat = novo.casaLat', 'TrackingForegroundService.casaLat = novo.casaLat; TrackingForegroundService.enderecoCasa = novo.enderecoCasa; TrackingForegroundService.voltarParaCasa = novo.voltarParaCasa')
 print('Ajustes aplicados com sucesso.')
+
+# Chegada conforme estado, subtitulo e maquininha configuravel
+rep(MAIN, 'Text(estadoTurnoLabel(state.estadoTurno), style = MaterialTheme.typography.bodyMedium, color = VerdeRF)', '''Text(estadoTurnoLabel(state.estadoTurno), style = MaterialTheme.typography.bodyMedium, color = VerdeRF); if (state.estadoTurno == EstadoTurno.INDO_CASA && state.voltarParaCasa) Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.AGUARDANDO_CASA, inicioEsperaCasa = System.currentTimeMillis())) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Cheguei em casa") }; if (state.estadoTurno == EstadoTurno.INDO_LOJA) Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.AGUARDANDO_LOJA)) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Cheguei na loja") }''')
+rep(MAIN, '"Maquininha (+R$ 2)"', '"Maquininha (+" + RotaCalculator.formatBrl(state.valorRetorno) + ")"')
+opt(MAIN, 'Text("Aplicativo para entregador fixo", color = Color(0xFFBFE3D2))', 'Text("Aplicativo para entregador fixo", color = Color(0xFFBFE3D2), modifier = Modifier.fillMaxWidth(), maxLines = 1)')
+print('Chegada e textos ajustados.')
