@@ -312,7 +312,7 @@ jobs:
 
               fun usoOleoPct(s: RotaFixoState): Int {
                   val rodado = max(0.0, s.odometroKm - s.kmUltimaTrocaOleo)
-                  return if (s.intervaloOleoKm <= 0.0) 0 else ((rodado / s.intervaloOleoKm) * 100.0).roundToInt().coerceIn(0, 100)
+                  return if (s.intervaloOleoKm <= 0.0) 0 else ((rodado / s.intervaloOleoKm) * 100.0).roundToInt().coerceIn(0, 100) } }
               }
 
               fun faltaOleoKm(s: RotaFixoState): Int =
