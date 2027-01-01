@@ -14,6 +14,10 @@ def achar(path, trecho, regex=False):
 def rep(path, old, new, count=1):
     path = achar(path, old)
     txt = path.read_text(encoding='utf-8')
+    if old.startswith('OutlinedTextField(value = senha'):
+        txt = txt.replace('visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)', 'visualTransformation = if (mostrarSenha) VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { IconButton(onClick = { mostrarSenha = !mostrarSenha }) { Icon(if (mostrarSenha) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, contentDescription = "Mostrar ou ocultar senha") } }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)', 1)
+        txt = txt.replace('OutlinedTextField(value = senha,', 'if (!modoLogin) { OutlinedTextField(value = confirmarSenha, onValueChange = { confirmarSenha = it }, label = { Text("Confirmar senha") }, singleLine = true, visualTransformation = if (mostrarConfirmar) VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { IconButton(onClick = { mostrarConfirmar = !mostrarConfirmar }) { Icon(if (mostrarConfirmar) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, contentDescription = "Mostrar ou ocultar senha") } }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth()); if (confirmarSenha.isNotEmpty() && senha != confirmarSenha) Text("As senhas não conferem. Digite a mesma senha nos dois campos.", color = MaterialTheme.colorScheme.error) }; OutlinedTextField(value = senha,', 1)
+        path.write_text(txt, encoding='utf-8'); return
     if old in txt:
         path.write_text(txt.replace(old, new, count), encoding='utf-8'); return
     padrao = re.escape(old).replace(' ', r'\s+')
@@ -26,6 +30,10 @@ def rep(path, old, new, count=1):
 def opt(path, old, new):
     path = achar(path, old)
     txt = path.read_text(encoding='utf-8')
+    if old.startswith('OutlinedTextField(value = senha'):
+        txt = txt.replace('visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)', 'visualTransformation = if (mostrarSenha) VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { IconButton(onClick = { mostrarSenha = !mostrarSenha }) { Icon(if (mostrarSenha) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, contentDescription = "Mostrar ou ocultar senha") } }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)', 1)
+        txt = txt.replace('OutlinedTextField(value = senha,', 'if (!modoLogin) { OutlinedTextField(value = confirmarSenha, onValueChange = { confirmarSenha = it }, label = { Text("Confirmar senha") }, singleLine = true, visualTransformation = if (mostrarConfirmar) VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { IconButton(onClick = { mostrarConfirmar = !mostrarConfirmar }) { Icon(if (mostrarConfirmar) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, contentDescription = "Mostrar ou ocultar senha") } }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth()); if (confirmarSenha.isNotEmpty() && senha != confirmarSenha) Text("As senhas não conferem. Digite a mesma senha nos dois campos.", color = MaterialTheme.colorScheme.error) }; OutlinedTextField(value = senha,', 1)
+        path.write_text(txt, encoding='utf-8'); return
     if old in txt:
         path.write_text(txt.replace(old, new, 1), encoding='utf-8')
     else:
