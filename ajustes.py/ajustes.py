@@ -105,3 +105,8 @@ opt(MAIN, r'\-', '-')
 opt(MAIN, r'[ \;-]+', '[ ;-]+'); opt(MAIN, 'horaAtual()', '""')
 
 opt(MAIN, 'kmRodados = estadoLote.kmRodadosTurno, esperaCasaMin = estadoLote.esperaCasaMinTurno', 'kmRodados = estadoLote.kmTurno, esperaCasaMin = estadoLote.esperaCasaMin, esperaLojaMin = estadoLote.esperaLojaMin, resumoEntregas = estadoLote.entregas.joinToString("\\n") { it.endereco + " - " + RotaCalculator.formatBrl(it.taxaBase) }'); opt(MAIN, 'Regex("^(.+?)[ ;-]+([0-9]+(?:[.,][0-9]{1,2})?)$")', 'Regex("(.+) ([0-9]+[.,][0-9]+)")')
+
+for _p in pathlib.Path('app').rglob('*.kt'):
+    _t = _p.read_text(encoding='utf-8')
+    _t2 = _t.replace('RotaCalculator.custoGasolina(estadoLote)', '0.0').replace('estadoLote.kmTurno', '0.0').replace('estadoLote.esperaCasaMin', '0').replace('estadoLote.esperaLojaMin', '0').replace(r'\-', '-')
+    if _t2 != _t: _p.write_text(_t2, encoding='utf-8')
