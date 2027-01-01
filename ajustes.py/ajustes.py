@@ -193,3 +193,100 @@ print('AJUSTES OK - atualizacao completa aplicada')
 rep('OutlinedTextField(value = forma, onValueChange = { forma = it }, label = { Text("Pix ou Dinheiro") })', 'Text("Forma do adiantamento"); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Dinheiro", "Pix").forEach { op -> if (forma == op) Button(onClick = { forma = op }) { Text(op) } else OutlinedButton(onClick = { forma = op }) { Text(op) } } }')
 contem('Forma do adiantamento')
 print('ADIANTAMENTO FORMA OK')
+
+# --- Dinheiro: cofrinhos, teto configuravel, gastos separados, tudo zerado ---
+for _campo in ['nomeEntregador', 'nomeLoja', 'modeloMoto', 'objetivoNome']:
+    rep_re(r'(val ' + _campo + r': String = )"[^"]*"', r'\1""')
+    rep_re(r'(optString\("' + _campo + r'", )"[^"]*"', r'\1""')
+for _campo in ['objetivoValor', 'objetivoGuardado']:
+    rep_re(r'(val ' + _campo + r': Double = )[0-9.]+', r'\1 0.0')
+    rep_re(r'(optDouble\("' + _campo + r'", )[0-9.]+', r'\1 0.0')
+rep('data class Despesa(', 'data class Cofrinho(val id: Long = 0L, val nome: String = "", val meta: Double = 0.0, val guardado: Double = 0.0, val maximoPorNoite: Double = 0.0)\n\ndata class Despesa(')
+rep_re(r'(val objetivoGuardado: Double = 0\.0,)', r'\1\n            val cofrinhos: List<Cofrinho> = emptyList(),\n            val maximoGuardarNoite: Double = 0.0,')
+rep('.put("objetivoGuardado", s.objetivoGuardado)', '.put("objetivoGuardado", s.objetivoGuardado).put("maximoGuardarNoite", s.maximoGuardarNoite).put("cofrinhos", JSONArray(s.cofrinhos.map { c -> JSONObject().put("id", c.id).put("nome", c.nome).put("meta", c.meta).put("guardado", c.guardado).put("maximoPorNoite", c.maximoPorNoite) }))')
+rep('objetivoNome = o.optString("objetivoNome", ""),', 'objetivoNome = if (o.optString("objetivoNome", "").equals("dívida", true) && o.optDouble("objetivoValor", 0.0) == 100.0 && o.optDouble("objetivoGuardado", 0.0) == 21.0) "" else o.optString("objetivoNome", ""),')
+rep('objetivoValor = o.optDouble("objetivoValor", 0.0),', 'objetivoValor = if (o.optString("objetivoNome", "").equals("dívida", true) && o.optDouble("objetivoValor", 0.0) == 100.0 && o.optDouble("objetivoGuardado", 0.0) == 21.0) 0.0 else o.optDouble("objetivoValor", 0.0),')
+rep('objetivoGuardado = o.optDouble("objetivoGuardado", 0.0),', 'objetivoGuardado = if (o.optString("objetivoNome", "").equals("dívida", true) && o.optDouble("objetivoValor", 0.0) == 100.0 && o.optDouble("objetivoGuardado", 0.0) == 21.0) 0.0 else o.optDouble("objetivoGuardado", 0.0),\n            maximoGuardarNoite = o.optDouble("maximoGuardarNoite", 0.0),\n            cofrinhos = run { val arr = o.optJSONArray("cofrinhos"); if (arr == null) emptyList() else List(arr.length()) { i -> val c = arr.getJSONObject(i); Cofrinho(c.optLong("id", i.toLong()), c.optString("nome", ""), c.optDouble("meta", 0.0), c.optDouble("guardado", 0.0), c.optDouble("maximoPorNoite", 0.0)) } },')
+rep('val guardar = RotaCalculator.sugestaoGuardar(ganhoTotal)', 'val guardar = minOf(RotaCalculator.sugestaoGuardar(ganhoTotal), state.maximoGuardarNoite)', 2)
+rep('Text("Guardar (regra até R$ 30)", fontWeight = FontWeight.Bold)', 'Text("Guardar (até ${money(state.maximoGuardarNoite)} por noite)", fontWeight = FontWeight.Bold)')
+rep('LinearProgressIndicator(progress = { (guardar / 30.0).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())', 'LinearProgressIndicator(progress = { if (state.maximoGuardarNoite > 0) (guardar / state.maximoGuardarNoite).toFloat().coerceIn(0f, 1f) else 0f }, modifier = Modifier.fillMaxWidth())')
+rep('LinearProgressIndicator(progress = { if (state.objetivoValor > 0) (state.objetivoGuardado / state.objetivoValor).toFloat().coerceIn(0f, 1f) else 0f }, modifier = Modifier.fillMaxWidth())', 'LinearProgressIndicator(progress = { if (state.objetivoValor > 0) (state.objetivoGuardado / state.objetivoValor).toFloat().coerceIn(0f, 1f) else 0f }, modifier = Modifier.fillMaxWidth())\n                        CofrinhosEGastosRF(state, persist, ganhoTotal)')
+COFRINHOS = '''
+@Composable
+fun GastosRF(state: RotaFixoState, persist: (RotaFixoState) -> Unit, titulo: String, prefixo: String) {
+    var cat by remember { mutableStateOf("Gasolina") }
+    var outro by remember { mutableStateOf("") }
+    var valorTxt by remember { mutableStateOf("") }
+    val lista = state.despesas.filter { if (prefixo.isEmpty()) !it.categoria.startsWith("dia:") else it.categoria.startsWith(prefixo) }
+    Text(titulo, fontWeight = FontWeight.Bold)
+    if (lista.isEmpty()) Text("Nenhum gasto registrado.")
+    lista.forEach { d ->
+        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+            Text("- ${d.categoria.removePrefix("dia:")} ${d.descricao}: ${money(d.valor)}")
+            Button(onClick = { persist(state.copy(despesas = state.despesas.filter { it.id != d.id })) }) { Text("Excluir") }
+        }
+    }
+    Text("Total de $titulo: ${money(lista.sumOf { it.valor })}", fontWeight = FontWeight.Bold)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf("Gasolina", "Comida/pão", "Outro").forEach { op -> Button(onClick = { cat = op }) { Text(op) } }
+    }
+    if (cat == "Outro") OutlinedTextField(value = outro, onValueChange = { outro = it }, label = { Text("Nome do gasto") }, modifier = Modifier.fillMaxWidth())
+    OutlinedTextField(value = valorTxt, onValueChange = { valorTxt = it }, label = { Text("Valor do gasto (R$)") }, modifier = Modifier.fillMaxWidth())
+    Button(onClick = {
+        val v = valorTxt.replace(",", ".").toDoubleOrNull() ?: 0.0
+        val nomeGasto = if (cat == "Outro") outro.trim() else cat
+        if (v > 0 && nomeGasto.isNotEmpty()) {
+            persist(state.copy(despesas = state.despesas + Despesa(System.currentTimeMillis(), prefixo + nomeGasto, "", v, java.time.LocalDate.now().toString())))
+            outro = ""; valorTxt = ""
+        }
+    }) { Text("Registrar gasto") }
+}
+@Composable
+fun CofrinhosEGastosRF(state: RotaFixoState, persist: (RotaFixoState) -> Unit, ganhoTotal: Double) {
+    var maxTxt by remember(state.maximoGuardarNoite) { mutableStateOf(if (state.maximoGuardarNoite > 0) state.maximoGuardarNoite.toString() else "") }
+    var editId by remember { mutableStateOf<Long?>(null) }
+    var nome by remember { mutableStateOf("") }
+    var metaTxt by remember { mutableStateOf("") }
+    var maxNoiteTxt by remember { mutableStateOf("") }
+    var guardadoTxt by remember { mutableStateOf("") }
+    val sugestao = minOf(RotaCalculator.sugestaoGuardar(ganhoTotal), state.maximoGuardarNoite)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("Meus cofrinhos", fontWeight = FontWeight.Bold)
+        if (state.cofrinhos.isEmpty()) Text("Nenhum cofrinho ainda. Crie o seu abaixo, com o nome que quiser.")
+        state.cofrinhos.forEach { c ->
+            val teto = if (c.maximoPorNoite > 0) minOf(c.maximoPorNoite, state.maximoGuardarNoite) else state.maximoGuardarNoite
+            val sug = minOf(sugestao, teto, if (c.meta > c.guardado) c.meta - c.guardado else 0.0)
+            Text("${c.nome}: ${money(c.guardado)} de ${money(c.meta)} (máximo ${money(c.maximoPorNoite)} por noite)")
+            LinearProgressIndicator(progress = { if (c.meta > 0) (c.guardado / c.meta).toFloat().coerceIn(0f, 1f) else 0f }, modifier = Modifier.fillMaxWidth())
+            Text("Sugestão de guardar nesta noite: ${money(sug)}")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { persist(state.copy(cofrinhos = state.cofrinhos.map { if (it.id == c.id) it.copy(guardado = it.guardado + sug) else it })) }) { Text("Guardar sugestão") }
+                Button(onClick = { editId = c.id; nome = c.nome; metaTxt = c.meta.toString(); maxNoiteTxt = c.maximoPorNoite.toString(); guardadoTxt = c.guardado.toString() }) { Text("Editar") }
+                Button(onClick = { persist(state.copy(cofrinhos = state.cofrinhos.filter { it.id != c.id })) }) { Text("Excluir") }
+            }
+        }
+        OutlinedTextField(value = nome, onValueChange = { nome = it }, label = { Text("Nome do cofrinho") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(value = metaTxt, onValueChange = { metaTxt = it }, label = { Text("Meta (R$)") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(value = maxNoiteTxt, onValueChange = { maxNoiteTxt = it }, label = { Text("Máximo por noite neste cofrinho (R$)") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(value = guardadoTxt, onValueChange = { guardadoTxt = it }, label = { Text("Já guardado (R$)") }, modifier = Modifier.fillMaxWidth())
+        Button(onClick = {
+            if (nome.isNotBlank()) {
+                val novo = Cofrinho(editId ?: System.currentTimeMillis(), nome.trim(), metaTxt.replace(",", ".").toDoubleOrNull() ?: 0.0, guardadoTxt.replace(",", ".").toDoubleOrNull() ?: 0.0, maxNoiteTxt.replace(",", ".").toDoubleOrNull() ?: 0.0)
+                persist(state.copy(cofrinhos = if (editId == null) state.cofrinhos + novo else state.cofrinhos.map { if (it.id == editId) novo else it }))
+                editId = null; nome = ""; metaTxt = ""; maxNoiteTxt = ""; guardadoTxt = ""
+            }
+        }) { Text(if (editId == null) "Criar cofrinho" else "Salvar cofrinho") }
+        Text("Valor máximo para guardar por noite", fontWeight = FontWeight.Bold)
+        OutlinedTextField(value = maxTxt, onValueChange = { maxTxt = it }, label = { Text("Máximo para guardar por noite (R$)") }, modifier = Modifier.fillMaxWidth())
+        Button(onClick = { persist(state.copy(maximoGuardarNoite = maxTxt.replace(",", ".").toDoubleOrNull() ?: 0.0)) }) { Text("Salvar máximo por noite") }
+        Text("A sugestão de guardar sobe conforme as taxas da noite sobem, sem passar do seu teto de ${money(state.maximoGuardarNoite)}. Agora: ${money(sugestao)}.")
+        GastosRF(state, persist, "Gastos do dia a dia", "dia:")
+        GastosRF(state, persist, "Gastos do turno", "")
+    }
+}
+'''
+rep('data class Cofrinho(', COFRINHOS + '\ndata class Cofrinho(')
+rep_re(r'state\.entregas\.forEach \{ e ->', 'appendLine("Gastos do dia a dia: " + money(state.despesas.filter { it.categoria.startsWith("dia:") }.sumOf { it.valor }))\n        state.despesas.filter { it.categoria.startsWith("dia:") }.forEach { appendLine("- " + it.categoria.removePrefix("dia:") + " " + it.descricao + ": " + money(it.valor)) }\n        appendLine("Gastos do turno: " + money(state.despesas.filter { !it.categoria.startsWith("dia:") }.sumOf { it.valor }))\n        state.despesas.filter { !it.categoria.startsWith("dia:") }.forEach { appendLine("- " + it.categoria + " " + it.descricao + ": " + money(it.valor)) }\n        appendLine("Meus cofrinhos:")\n        if (state.cofrinhos.isEmpty()) appendLine("- nenhum")\n        state.cofrinhos.forEach { appendLine("- " + it.nome + ": " + money(it.guardado) + " de " + money(it.meta) + " (máximo " + money(it.maximoPorNoite) + " por noite)") }\n        appendLine("Valor máximo para guardar por noite: " + money(state.maximoGuardarNoite))\n        state.entregas.forEach { e ->')
+for _trecho in ['Meus cofrinhos', 'Criar cofrinho', 'Valor máximo para guardar por noite', 'Gastos do dia a dia', 'Gastos do turno', 'Registrar gasto', 'maximoGuardarNoite', 'cofrinhos: List<Cofrinho> = emptyList()']:
+    contem(_trecho)
+print('DINHEIRO COFRINHOS GASTOS OK')
