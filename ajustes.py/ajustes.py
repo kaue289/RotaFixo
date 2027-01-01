@@ -285,7 +285,7 @@ fun CofrinhosEGastosRF(state: RotaFixoState, persist: (RotaFixoState) -> Unit, g
     }
 }
 '''
-rep('data class Cofrinho(', COFRINHOS + '\ndata class Cofrinho(')
+rep('fun relatorioTextoRF', COFRINHOS + '\nfun relatorioTextoRF')
 rep_re(r'state\.entregas\.forEach \{ e ->', 'appendLine("Gastos do dia a dia: " + RotaCalculator.formatBrl(state.despesas.filter { it.categoria.startsWith("dia:") }.sumOf { it.valor }))\n        state.despesas.filter { it.categoria.startsWith("dia:") }.forEach { appendLine("- " + it.categoria.removePrefix("dia:") + " " + it.descricao + ": " + RotaCalculator.formatBrl(it.valor)) }\n        appendLine("Gastos do turno: " + RotaCalculator.formatBrl(state.despesas.filter { !it.categoria.startsWith("dia:") }.sumOf { it.valor }))\n        state.despesas.filter { !it.categoria.startsWith("dia:") }.forEach { appendLine("- " + it.categoria + " " + it.descricao + ": " + RotaCalculator.formatBrl(it.valor)) }\n        appendLine("Meus cofrinhos:")\n        if (state.cofrinhos.isEmpty()) appendLine("- nenhum")\n        state.cofrinhos.forEach { appendLine("- " + it.nome + ": " + RotaCalculator.formatBrl(it.guardado) + " de " + RotaCalculator.formatBrl(it.meta) + " (máximo " + RotaCalculator.formatBrl(it.maximoPorNoite) + " por noite)") }\n        appendLine("Valor máximo para guardar por noite: " + RotaCalculator.formatBrl(state.maximoGuardarNoite))\n        state.entregas.forEach { e ->')
 for _trecho in ['Meus cofrinhos', 'Criar cofrinho', 'Valor máximo para guardar por noite', 'Gastos do dia a dia', 'Gastos do turno', 'Registrar gasto', 'maximoGuardarNoite', 'cofrinhos: List<Cofrinho> = emptyList()']:
     contem(_trecho)
