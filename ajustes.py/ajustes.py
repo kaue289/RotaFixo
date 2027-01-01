@@ -29,24 +29,25 @@ def contem(trecho):
 rep('enum class StatusEntrega { PENDENTE, EM_ROTA, ENTREGUE, NAO_LOCALIZADO }', 'enum class StatusEntrega { PENDENTE, EM_ROTA, ESPERANDO_CLIENTE, ENTREGUE, NAO_LOCALIZADO }')
 rep_re(r'val status: StatusEntrega = StatusEntrega\.PENDENTE,?', 'val status: StatusEntrega = StatusEntrega.PENDENTE,\n    val esperaClienteInicio: Long = 0L,\n    val esperaClienteSegundos: Long = 0L,\n    val naoLocalizadoOpcao: String = "",\n    val enderecoErradoOpcao: String = "",\n    val clienteApareceu: Boolean = false,\n    val retornoValor: Double = 0.0,')
 rep_re(r'(val valorDiaria: Double = [0-9.]+,)', r'\1\n    val valorRetorno: Double = 2.0,')
-rep_re(r'(val esperaLojaMin: Long = 0,)', r'\1\n    val esperaClienteMin: Long = 0,')
+rep_re(r'(val esperaLojaMin: Int = 0,)', r'\1\n    val esperaClienteMin: Int = 0,')
 rep('val entregues = state.entregas.filter { it.status == StatusEntrega.ENTREGUE }', 'val entregues = state.entregas.filter { it.status == StatusEntrega.ENTREGUE || (it.status == StatusEntrega.NAO_LOCALIZADO && it.naoLocalizadoOpcao in setOf("TAXA", "AMBOS")) }')
 rep('val retornosUnicos = entregues.filter { it.temRetorno }.distinctBy { it.saidaId }.size', 'val retornoTotal = entregues.filter { it.temRetorno }.distinctBy { it.saidaId }.sumOf { if (it.retornoValor > 0) it.retornoValor else state.valorRetorno }')
 rep('retornosUnicos * 2.0', 'retornoTotal')
-rep_re(r'("status" to e\.status\.name)', r'\1, "esperaClienteInicio" to e.esperaClienteInicio, "esperaClienteSegundos" to e.esperaClienteSegundos, "naoLocalizadoOpcao" to e.naoLocalizadoOpcao, "enderecoErradoOpcao" to e.enderecoErradoOpcao, "clienteApareceu" to e.clienteApareceu, "retornoValor" to e.retornoValor')
-rep('status = runCatching { StatusEntrega.valueOf(m["status"] as String) }.getOrDefault(StatusEntrega.PENDENTE)', 'status = runCatching { StatusEntrega.valueOf(m["status"] as String) }.getOrDefault(StatusEntrega.PENDENTE), esperaClienteInicio = (m["esperaClienteInicio"] as? Number)?.toLong() ?: 0L, esperaClienteSegundos = (m["esperaClienteSegundos"] as? Number)?.toLong() ?: 0L, naoLocalizadoOpcao = m["naoLocalizadoOpcao"] as? String ?: "", enderecoErradoOpcao = m["enderecoErradoOpcao"] as? String ?: "", clienteApareceu = m["clienteApareceu"] as? Boolean ?: false, retornoValor = (m["retornoValor"] as? Number)?.toDouble() ?: 0.0')
-rep_re(r'("valorDiaria" to state\.valorDiaria,)', r'\1 "valorRetorno" to state.valorRetorno,')
-rep_re(r'(valorDiaria = \(m\["valorDiaria"\] as\? Number\)\?\.toDouble\(\) \?: [0-9.]+,)', r'\1 valorRetorno = (m["valorRetorno"] as? Number)?.toDouble() ?: 2.0,')
-rep_re(r'(esperaLojaMin = telemetria\.esperaLojaSeg / 60,)', r'\1 esperaClienteMin = state.entregas.sumOf { it.esperaClienteSegundos } / 60,')
-contem('Espera em casa')
-rep_re(r'("Espera na loja: \$\{f\.esperaLojaMin\} min",)', r'\1 "Espera no cliente: ${f.esperaClienteMin} min",')
+rep('.put("status", e.status.name)', '.put("status", e.status.name).put("esperaClienteInicio", e.esperaClienteInicio).put("esperaClienteSegundos", e.esperaClienteSegundos).put("naoLocalizadoOpcao", e.naoLocalizadoOpcao).put("enderecoErradoOpcao", e.enderecoErradoOpcao).put("clienteApareceu", e.clienteApareceu).put("retornoValor", e.retornoValor)')
+rep('status = runCatching { StatusEntrega.valueOf(o.optString("status")) }.getOrDefault(StatusEntrega.PENDENTE)', 'status = runCatching { StatusEntrega.valueOf(o.optString("status")) }.getOrDefault(StatusEntrega.PENDENTE), esperaClienteInicio = o.optLong("esperaClienteInicio"), esperaClienteSegundos = o.optLong("esperaClienteSegundos"), naoLocalizadoOpcao = o.optString("naoLocalizadoOpcao"), enderecoErradoOpcao = o.optString("enderecoErradoOpcao"), clienteApareceu = o.optBoolean("clienteApareceu"), retornoValor = o.optDouble("retornoValor", 0.0)')
+rep('.put("valorDiaria", state.valorDiaria)', '.put("valorDiaria", state.valorDiaria).put("valorRetorno", state.valorRetorno)')
+rep('valorDiaria = o.optDouble("valorDiaria", 65.0)', 'valorDiaria = o.optDouble("valorDiaria", 65.0), valorRetorno = o.optDouble("valorRetorno", 2.0)')
+rep('.put("esperaLojaMin", f.esperaLojaMin)', '.put("esperaLojaMin", f.esperaLojaMin).put("esperaClienteMin", f.esperaClienteMin)')
+rep('esperaLojaMin = o.optInt("esperaLojaMin")', 'esperaLojaMin = o.optInt("esperaLojaMin"), esperaClienteMin = o.optInt("esperaClienteMin")')
+rep('esperaLojaMin = (telemetria.esperaLojaSeg / 60).toInt(),', 'esperaLojaMin = (telemetria.esperaLojaSeg / 60).toInt(), esperaClienteMin = (state.entregas.sumOf { it.esperaClienteSegundos } / 60).toInt(),')
+rep('"Espera loja: ${f.esperaLojaMin}min"', '"Espera casa: ${f.esperaCasaMin}min | Espera loja: ${f.esperaLojaMin}min | Espera cliente: ${f.esperaClienteMin}min"')
 rep('import android.os.Bundle', 'import android.os.Bundle\nimport android.content.Intent\nimport android.graphics.Paint\nimport android.graphics.pdf.PdfDocument\nimport androidx.core.content.FileProvider\nimport java.io.File\nimport java.io.FileOutputStream')
 HELPERS = '''
 fun fmtTempoRF(seg: Long): String = "%02d:%02d".format(seg / 60, seg % 60)
 fun relatorioTextoRF(state: RotaFixoState, esperaCasaSeg: Long, esperaLojaSeg: Long): String = buildString {
     appendLine("RotaFixo - Relatorio")
     appendLine("Entregas: ${state.entregas.size} | Entregues: ${state.entregas.count { it.status == StatusEntrega.ENTREGUE }} | Nao localizado: ${state.entregas.count { it.status == StatusEntrega.NAO_LOCALIZADO }}")
-    appendLine("Ganho da noite: R$ %.2f".format(RotaFixoCalculator.ganhoNoite(state)))
+    appendLine("Ganho da noite: R$ %.2f".format(RotaCalculator.ganhoNoite(state)))
     appendLine("Espera em casa: ${fmtTempoRF(esperaCasaSeg)}")
     appendLine("Espera na loja: ${fmtTempoRF(esperaLojaSeg)}")
     appendLine("Espera no cliente: ${fmtTempoRF(state.entregas.sumOf { it.esperaClienteSegundos })}")
@@ -59,6 +60,7 @@ fun relatorioTextoRF(state: RotaFixoState, esperaCasaSeg: Long, esperaLojaSeg: L
         if (e.clienteApareceu) appendLine("  Cliente apareceu")
         if (e.temRetorno) appendLine("  Retorno: R$ %.2f".format(if (e.retornoValor > 0) e.retornoValor else state.valorRetorno))
     }
+    if (state.historico.isNotEmpty()) { appendLine("--- Historico ---"); state.historico.forEach { appendLine(it.resumoEntregas) } }
 }
 fun exportarTextoRF(ctx: android.content.Context, texto: String) {
     val i = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_SUBJECT, "RotaFixo - Relatorio"); putExtra(Intent.EXTRA_TEXT, texto) }
@@ -92,7 +94,7 @@ fun AcoesEntregaRF(e: Entrega, state: RotaFixoState, onStateChange: (RotaFixoSta
     if (e.status == StatusEntrega.ESPERANDO_CLIENTE) {
         var agora by remember(e.id) { mutableLongStateOf(System.currentTimeMillis()) }
         LaunchedEffect(e.id, e.status) { while (true) { agora = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) } }
-        Text("Esperando cliente: " + fmtTempoRF(e.esperaClienteSegundos + if (e.esperaClienteInicio > 0) (agora - e.esperaClienteInicio) / 1000 else 0), color = ColorsRF.alerta, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text("Esperando cliente: " + fmtTempoRF(e.esperaClienteSegundos + if (e.esperaClienteInicio > 0) (agora - e.esperaClienteInicio) / 1000 else 0), color = ColorsRF.Orange, fontSize = 15.sp, fontWeight = FontWeight.Bold)
     } else if (e.esperaClienteSegundos > 0) { Text("Espera no cliente: " + fmtTempoRF(e.esperaClienteSegundos), fontSize = 12.sp) }
     if (e.naoLocalizadoOpcao.isNotEmpty()) Text("Cliente nao localizado: " + e.naoLocalizadoOpcao, fontSize = 12.sp)
     if (e.enderecoErradoOpcao.isNotEmpty()) Text("Endereco errado: " + e.enderecoErradoOpcao, fontSize = 12.sp)
@@ -123,17 +125,18 @@ fun AcoesEntregaRF(e: Entrega, state: RotaFixoState, onStateChange: (RotaFixoSta
 }
 '''
 rep('class MainActivity', HELPERS + ACOES + '\nclass MainActivity')
-rep('DINHEIRO("Dinheiro", Icons.Filled.AttachMoney),', 'DINHEIRO("Dinheiro", Icons.Filled.AttachMoney),\n    RELATORIOS("Relatórios", Icons.Filled.List),')
+rep('DINHEIRO("Dinheiro", Icons.Default.AttachMoney),', 'DINHEIRO("Dinheiro", Icons.Default.AttachMoney),\n    RELATORIOS("Relatórios", Icons.Default.List),')
 rep_re(r'[^\n]*Text\("Dinheiro"[^\n]*\n', '')
 RELATORIOS = '''AbaRF.RELATORIOS -> {
-                    val ctx = LocalContext.current
                     val textoRel = relatorioTextoRF(state, telemetria.esperaCasaSeg, telemetria.esperaLojaSeg)
+                    var retornoTxt by remember(state.valorRetorno) { mutableStateOf(state.valorRetorno.toString()) }
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("Relatórios", fontSize = 22.sp, fontWeight = FontWeight.Bold)
                         CardRF { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("Resumo da noite", fontWeight = FontWeight.Bold)
                             Text("Entregas: ${state.entregas.size} | Entregues: ${state.entregas.count { it.status == StatusEntrega.ENTREGUE }}")
-                            Text("Ganho: R$ %.2f".format(RotaFixoCalculator.ganhoNoite(state)))
+                            Text("Ganho: R$ %.2f".format(RotaCalculator.ganhoNoite(state)))
+                            OutlinedTextField(value = retornoTxt, onValueChange = { retornoTxt = it; it.replace(",", ".").toDoubleOrNull()?.let { v -> persist(state.copy(valorRetorno = v)) } }, label = { Text("Valor do retorno (R$)") }, modifier = Modifier.fillMaxWidth())
                         } }
                         CardRF { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("Tempos de espera", fontWeight = FontWeight.Bold)
@@ -157,10 +160,9 @@ RELATORIOS = '''AbaRF.RELATORIOS -> {
                     }
                 }
                 '''
-rep('AbaRF.CONFIG -> {', RELATORIOS + 'AbaRF.CONFIG -> {\n                    var retornoTxt by remember(state.valorRetorno) { mutableStateOf(state.valorRetorno.toString()) }\n                    OutlinedTextField(value = retornoTxt, onValueChange = { retornoTxt = it; it.replace(",", ".").toDoubleOrNull()?.let { v -> onStateChange(state.copy(valorRetorno = v)) } }, label = { Text("Valor do retorno (R$)") }, modifier = Modifier.fillMaxWidth())')
-rep('entregas = state.entregas + nova', 'entregas = listOf(nova) + state.entregas')
-rep_re(r'StatusEntrega\.EM_ROTA -> ColorsRF\.alerta to "Em rota"', 'StatusEntrega.EM_ROTA -> ColorsRF.alerta to "Em rota"\n                                    StatusEntrega.ESPERANDO_CLIENTE -> ColorsRF.alerta to "Esperando cliente"')
-rep('if (e.temRetorno) Text("Retorno (+R$ 2)", color = ColorsRF.sucesso, fontSize = 12.sp)', 'AcoesEntregaRF(e, state, onStateChange)')
+rep('AbaRF.MOTO -> {', RELATORIOS + 'AbaRF.MOTO -> {')
+rep('entregas = state.entregas + entrega', 'entregas = listOf(entrega) + state.entregas')
+rep('if (e.temRetorno) Text("Retorno (+R$ 2)", color = ColorsRF.Orange, fontSize = 12.sp)', 'AcoesEntregaRF(e, state) { persist(it) }')
 rep('Text(if (proxima.temRetorno) "Retorno ativo (+R$ 2)" else "Marcar retorno (+R$ 2)")', 'Text("Retorno")')
 rep('temRetorno = !proxima.temRetorno', 'temRetorno = !proxima.temRetorno, retornoValor = state.valorRetorno')
 rep('Text("Retorno (+R$ 2)")', 'Text("Retorno")')
@@ -173,7 +175,7 @@ man.write_text(mt.replace('</application>', provider), encoding='utf-8')
 xml = pathlib.Path('app/src/main/res/xml/file_paths.xml')
 xml.parent.mkdir(parents=True, exist_ok=True)
 xml.write_text('<?xml version="1.0" encoding="utf-8"?>\n<paths><cache-path name="cache" path="." /></paths>\n', encoding='utf-8')
-for trecho in ['ESPERANDO_CLIENTE', 'Exportar texto', 'Exportar PDF', 'Cliente apareceu', 'AcoesEntregaRF', 'listOf(nova) + state.entregas', 'valorRetorno']:
+for trecho in ['ESPERANDO_CLIENTE', 'Exportar texto', 'Exportar PDF', 'Cliente apareceu', 'AcoesEntregaRF', 'listOf(entrega) + state.entregas', 'valorRetorno']:
     contem(trecho)
 assert not any('Text("Dinheiro"' in p.read_text(encoding='utf-8') for p in arquivos()), 'titulo Dinheiro ainda existe'
 print('AJUSTES OK - atualizacao completa aplicada')
