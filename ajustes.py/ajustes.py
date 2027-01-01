@@ -101,3 +101,4 @@ opt(MAIN, 'Text("Aplicativo para entregador fixo", color = Color(0xFFBFE3D2))', 
 print('Chegada e textos ajustados.')
 
 opt(MAIN, 'FirebaseSync.cadastrar(email, senha,', 'if (!modoLogin && senha != confirmarSenha) { erro = "As senhas não conferem. Digite a mesma senha nos dois campos."; carregando = false } else FirebaseSync.cadastrar(email, senha,')
+opt(MAIN, r'\-', '-')
