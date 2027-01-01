@@ -22,7 +22,7 @@ def rep(path, old, new, count=1):
         t2, n = re.subn(padrao, lambda m: new, t, count=count)
         if n:
             p.write_text(t2, encoding='utf-8'); return
-    print('TRECHO NAO ENCONTRADO em', path, ':', old[:180]); sys.exit(1)
+    print('TRECHO NAO ENCONTRADO em', path, ':', old[:180]); [print('ARQUIVO', p) or print(p.read_text(encoding='utf-8')[max(0,p.read_text(encoding='utf-8').find('Senha')-200):p.read_text(encoding='utf-8').find('Senha')+300]) for p in pathlib.Path('app').rglob('*.kt') if 'Senha' in p.read_text(encoding='utf-8')]; sys.exit(1)
 def opt(path, old, new):
     path = achar(path, old)
     txt = path.read_text(encoding='utf-8')
