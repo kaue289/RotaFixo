@@ -20,7 +20,7 @@ def rep_re(padrao, novo, count=1):
         if n: alvo = p
     assert total == count, f'ANCORA-RE esperado {count} achei {total}: {padrao[:170]}'
     t = alvo.read_text(encoding='utf-8')
-    t2, n = re.subn(padrao, lambda m: novo, t, count=count)
+    t2, n = re.subn(padrao, lambda m: novo.replace(chr(92)+'1', m.group(1) if m.groups() else '').replace(chr(92)+'n', chr(10)), t, count=count)
     assert n == count
     alvo.write_text(t2, encoding='utf-8')
     print('OK-RE', alvo, padrao[:70])
