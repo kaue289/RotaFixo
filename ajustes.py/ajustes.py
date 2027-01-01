@@ -204,3 +204,7 @@ _troca(FIRE, 'return if (m.contains("already in use", true))', 'return if (m.con
 _troca(FIRE, 'else "Nao foi possivel concluir: $m"', 'else "Não foi possível concluir. Verifique sua conexão e tente novamente."', 'erro generico em portugues')
 assert 'E-mail ou senha incorretos.' in FIRE.read_text(encoding='utf-8')
 print('OK erros finais')
+
+if 'var mostrarConfirmarSenha' not in MAIN.read_text(encoding='utf-8'):
+    _troca(MAIN, 'var confirmarSenha by remember { mutableStateOf("") }', 'var confirmarSenha by remember { mutableStateOf("") }\n    var mostrarConfirmarSenha by remember { mutableStateOf(false) }', 'var olhinho confirmar')
+print('OK var confirmar')
