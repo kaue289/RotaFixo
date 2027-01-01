@@ -175,7 +175,7 @@ rep('AbaRF.MOTO -> Column(', RELATORIOS + 'AbaRF.MOTO -> Column(')
 rep('entregas = state.entregas + nova', 'entregas = listOf(nova) + state.entregas')
 rep('if (e.temRetorno) Text("Retorno (+R$ 2)", color = ColorsRF.Orange, fontSize = 11.sp)', 'AcoesEntregaRF(e, state) { persist(it) }')
 rep_re(r'Text\(\s*if \(proxima\?\.temRetorno == true\) "Retorno ATIVO \(\+R\$ 2\)" else "Retorno \(\+R\$ 2\)"', 'Text("Retorno"')
-rep('temRetorno = !it.temRetorno', 'temRetorno = !it.temRetorno, retornoValor = state.valorRetorno')
+rep('temRetorno = !it.temRetorno', 'temRetorno = !it.temRetorno, retornoValor = state.valorRetorno', 2)
 rep('Text("Retorno (+R$ 2)", color = ColorsRF.Muted)', 'Text("Retorno", color = ColorsRF.Muted)')
 man = pathlib.Path('app/src/main/AndroidManifest.xml')
 assert man.exists(), 'AndroidManifest nao encontrado'
