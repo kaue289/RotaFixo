@@ -7,7 +7,7 @@ FIRE = BASE / 'domain/FirebaseSync.kt'
 SERV = BASE / 'service/TrackingForegroundService.kt'
 def achar(path, trecho, regex=False):
     if path.exists() and ((trecho in path.read_text(encoding='utf-8')) if not regex else re.search(trecho, path.read_text(encoding='utf-8'))): return path
-    for p in BASE.rglob('*.kt'):
+    for p in pathlib.Path('app').rglob('*.kt'):
         t = p.read_text(encoding='utf-8')
         if (trecho in t) if not regex else re.search(trecho, t): return p
     return path
@@ -17,7 +17,7 @@ def rep(path, old, new, count=1):
     if old in txt:
         path.write_text(txt.replace(old, new, count), encoding='utf-8'); return
     padrao = re.escape(old).replace(' ', r'\s+')
-    for p in BASE.rglob('*.kt'):
+    for p in pathlib.Path('app').rglob('*.kt'):
         t = p.read_text(encoding='utf-8')
         t2, n = re.subn(padrao, lambda m: new, t, count=count)
         if n:
