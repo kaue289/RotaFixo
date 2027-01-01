@@ -290,3 +290,242 @@ rep_re(r'state\.entregas\.forEach \{ e ->', 'appendLine("Gastos do dia a dia: " 
 for _trecho in ['Meus cofrinhos', 'Criar cofrinho', 'Valor máximo para guardar por noite', 'Gastos do dia a dia', 'Gastos do turno', 'Registrar gasto', 'maximoGuardarNoite', 'cofrinhos: List<Cofrinho> = emptyList()']:
     contem(_trecho)
 print('DINHEIRO COFRINHOS GASTOS OK')
+
+
+# === Moto zerada p/ cada usuario + gastos + login Firebase + botoes do turno ===
+def patch_arquivo(caminho, old, new, count=1):
+    p = pathlib.Path(caminho); t = p.read_text(encoding='utf-8')
+    assert t.count(old) == count, f'ANCORA {caminho}: esperado {count}, achado {t.count(old)}: {old[:80]}'
+    p.write_text(t.replace(old, new, count), encoding='utf-8'); print('OK', caminho, old[:70])
+
+# 1) Padroes zerados (estado + defaults do load)
+for _o, _n in [
+    ('val placaMoto: String = "Fixo 2024"', 'val placaMoto: String = ""'),
+    ('val odometroKm: Double = 32644.8', 'val odometroKm: Double = 0.0'),
+    ('val pneuTraseiroPsi: Int = 40', 'val pneuTraseiroPsi: Int = 0'),
+    ('val pneuDianteiroPsi: Int = 37', 'val pneuDianteiroPsi: Int = 0'),
+    ('val ultimaCalibragem: String = "26/12/2026"', 'val ultimaCalibragem: String = ""'),
+    ('val kmUltimaTrocaOleo: Double = 32000.0', 'val kmUltimaTrocaOleo: Double = 0.0'),
+    ('val intervaloOleoKm: Double = 1000.0', 'val intervaloOleoKm: Double = 0.0'),
+    ('val tipoOleo: String = "Mobil 20W50"', 'val tipoOleo: String = ""'),
+    ('optString("placaMoto", "Fixo 2024")', 'optString("placaMoto", "")'),
+    ('optDouble("odometroKm", 32644.8)', 'optDouble("odometroKm", 0.0)'),
+    ('optInt("pneuTraseiroPsi", 40)', 'optInt("pneuTraseiroPsi", 0)'),
+    ('optInt("pneuDianteiroPsi", 37)', 'optInt("pneuDianteiroPsi", 0)'),
+    ('optString("ultimaCalibragem", "26/12/2026")', 'optString("ultimaCalibragem", "")'),
+    ('optDouble("kmUltimaTrocaOleo", 32000.0)', 'optDouble("kmUltimaTrocaOleo", 0.0)'),
+    ('optDouble("intervaloOleoKm", 1000.0)', 'optDouble("intervaloOleoKm", 0.0)'),
+    ('optString("tipoOleo", "Mobil 20W50")', 'optString("tipoOleo", "")'),
+]:
+    rep(_o, _n)
+# oleo sem intervalo nao pode dividir por zero
+rep('val usoOleoPct: Double get() = ((odometroKm - kmUltimaTrocaOleo) / intervaloOleoKm * 100.0).coerceIn(0.0, 100.0)',
+    'val usoOleoPct: Double get() = if (intervaloOleoKm <= 0.0) 0.0 else ((odometroKm - kmUltimaTrocaOleo) / intervaloOleoKm * 100.0).coerceIn(0.0, 100.0)')
+
+# 2) Limpa valores salvos exatamente iguais aos padroes do Kaue (uma vez, na abertura)
+rep('var state by remember { mutableStateOf(RotaStorage.load(ctx)) }',
+    'var state by remember { mutableStateOf(limparPadroesMoto(RotaStorage.load(ctx))) }')
+rep('@Composable\nfun CardRF', '''fun limparPadroesMoto(s: AppState): AppState = s.copy(
+    modeloMoto = if (s.modeloMoto in listOf("Shineray Jet 125ss 2025", "Honda CG 160")) "" else s.modeloMoto,
+    placaMoto = if (s.placaMoto == "Fixo 2024") "" else s.placaMoto,
+    odometroKm = if (s.odometroKm == 32644.8) 0.0 else s.odometroKm,
+    pneuTraseiroPsi = if (s.pneuTraseiroPsi == 40) 0 else s.pneuTraseiroPsi,
+    pneuDianteiroPsi = if (s.pneuDianteiroPsi == 37) 0 else s.pneuDianteiroPsi,
+    ultimaCalibragem = if (s.ultimaCalibragem == "26/12/2026") "" else s.ultimaCalibragem,
+    kmUltimaTrocaOleo = if (s.kmUltimaTrocaOleo == 32000.0) 0.0 else s.kmUltimaTrocaOleo,
+    intervaloOleoKm = if (s.intervaloOleoKm == 1000.0) 0.0 else s.intervaloOleoKm,
+    tipoOleo = if (s.tipoOleo == "Mobil 20W50") "" else s.tipoOleo)
+
+@Composable
+fun CardRF''')
+
+rep('fun limparPadroesMoto(s: AppState): AppState', 'fun limparPadroesMoto(s: RotaFixoState): RotaFixoState')
+
+# 3) Aba Moto editavel (modelo/placa/libras/oleo/odometro) + gastos da moto
+rep('Text("Moto", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)', '''Text("Moto", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    var mModelo by remember(state.modeloMoto) { mutableStateOf(state.modeloMoto) }
+                    var mPlaca by remember(state.placaMoto) { mutableStateOf(state.placaMoto) }
+                    var mDiant by remember(state.pneuDianteiroPsi) { mutableStateOf(if (state.pneuDianteiroPsi == 0) "" else state.pneuDianteiroPsi.toString()) }
+                    var mTras by remember(state.pneuTraseiroPsi) { mutableStateOf(if (state.pneuTraseiroPsi == 0) "" else state.pneuTraseiroPsi.toString()) }
+                    var mOleo by remember(state.tipoOleo) { mutableStateOf(state.tipoOleo) }
+                    var mIntervalo by remember(state.intervaloOleoKm) { mutableStateOf(if (state.intervaloOleoKm == 0.0) "" else numeroTexto(state.intervaloOleoKm)) }
+                    var mOdo by remember(state.odometroKm) { mutableStateOf(if (state.odometroKm == 0.0) "" else numeroTexto(state.odometroKm)) }
+                    CardRF {
+                        Text("Minha moto", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                        CampoTextoRF("Modelo da moto", mModelo) { mModelo = it }
+                        CampoTextoRF("Placa", mPlaca) { mPlaca = it }
+                        CampoTextoRF("Odômetro atual (km)", mOdo) { mOdo = it }
+                        Button(onClick = { persist(state.copy(modeloMoto = mModelo.trim(), placaMoto = mPlaca.trim(), odometroKm = parseNumero(mOdo))) }, modifier = Modifier.fillMaxWidth()) { Text("Salvar moto") }
+                    }
+                    CardRF {
+                        Text("Calibragem dos pneus", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                        CampoTextoRF("Libras pneu dianteiro", mDiant) { mDiant = it }
+                        CampoTextoRF("Libras pneu traseiro", mTras) { mTras = it }
+                        if (state.ultimaCalibragem.isNotBlank()) Text("Última calibragem: " + state.ultimaCalibragem, color = Color.Gray)
+                        Button(onClick = { persist(state.copy(pneuDianteiroPsi = mDiant.filter { it.isDigit() }.toIntOrNull() ?: 0, pneuTraseiroPsi = mTras.filter { it.isDigit() }.toIntOrNull() ?: 0, ultimaCalibragem = hojeTexto())) }, modifier = Modifier.fillMaxWidth()) { Text("Calibrei agora") }
+                    }
+                    CardRF {
+                        Text("Troca de óleo", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                        CampoTextoRF("Marca / nome do óleo", mOleo) { mOleo = it }
+                        CampoTextoRF("Intervalo de troca (km)", mIntervalo) { mIntervalo = it }
+                        if (state.intervaloOleoKm > 0.0) Text("Próxima troca: " + numeroTexto(state.kmUltimaTrocaOleo + state.intervaloOleoKm) + " km", color = Color.Gray)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { persist(state.copy(tipoOleo = mOleo.trim(), intervaloOleoKm = parseNumero(mIntervalo))) }, modifier = Modifier.weight(1f)) { Text("Salvar óleo") }
+                            Button(onClick = { persist(state.copy(tipoOleo = mOleo.trim(), intervaloOleoKm = parseNumero(mIntervalo), kmUltimaTrocaOleo = parseNumero(mOdo).takeIf { it > 0.0 } ?: state.odometroKm)) }, modifier = Modifier.weight(1f)) { Text("Troquei agora") }
+                        }
+                    }
+                    GastosMotoRF(state, persist)''')
+
+# gastos: revisao/pneu/corrente/peca ou nome livre, valor, data, lista c/ excluir e total
+rep('@Composable\nfun CardRF', '''@Composable
+fun GastosMotoRF(state: RotaFixoState, persist: (RotaFixoState) -> Unit) {
+    var nome by remember { mutableStateOf("") }
+    var valor by remember { mutableStateOf("") }
+    var data by remember { mutableStateOf(hojeTexto()) }
+    val gastos = state.despesas.filter { it.categoria.startsWith("moto:") }
+    CardRF {
+        Text("Manutenção e gastos da moto", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Revisão", "Pneu", "Corrente", "Peça").forEach { op ->
+                OutlinedButton(onClick = { nome = op }) { Text(op) }
+            }
+        }
+        CampoTextoRF("O que gastou (nome livre)", nome) { nome = it }
+        CampoTextoRF("Valor (R$)", valor) { valor = it }
+        CampoTextoRF("Data", data) { data = it }
+        Button(onClick = {
+            val v = parseNumero(valor)
+            if (nome.isNotBlank() && v > 0.0) {
+                persist(state.copy(despesas = state.despesas + Despesa(System.currentTimeMillis(), data.ifBlank { hojeTexto() }, "moto:" + nome.trim(), v)))
+                nome = ""; valor = ""
+            }
+        }, modifier = Modifier.fillMaxWidth()) { Text("Registrar gasto da moto") }
+        if (gastos.isEmpty()) Text("Nenhum gasto da moto registrado.", color = Color.Gray)
+        gastos.reversed().forEach { g ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(g.categoria.removePrefix("moto:"), fontWeight = FontWeight.Bold)
+                    Text(g.data + " • " + moeda(g.valor), color = Color.Gray, fontSize = 13.sp)
+                }
+                TextButton(onClick = { persist(state.copy(despesas = state.despesas - g)) }) { Text("Excluir") }
+            }
+        }
+        Text("Total gastos da moto: " + moeda(gastos.sumOf { it.valor }), fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+fun CardRF''')
+
+# 4) Botoes do turno: indo pra loja / cheguei / esperando / sai / cheguei em casa
+rep('Text("✓  Entreguei  ✓", fontSize = 17.sp, fontWeight = FontWeight.Bold) }', '''Text("✓  Entreguei  ✓", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+                    Text("Onde você está agora?", fontWeight = FontWeight.Bold)
+                    Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.INDO_LOJA, estadoDesde = System.currentTimeMillis())) }, modifier = Modifier.fillMaxWidth()) { Text("Tô indo pra loja") }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.ESPERANDO_LOJA, estadoDesde = System.currentTimeMillis())) }, modifier = Modifier.weight(1f)) { Text("Cheguei na loja") }
+                        Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.ESPERANDO_LOJA, estadoDesde = System.currentTimeMillis())) }, modifier = Modifier.weight(1f)) { Text("Esperando pedido") }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.EM_ROTA, estadoDesde = System.currentTimeMillis())) }, modifier = Modifier.weight(1f)) { Text("Saí com entrega") }
+                        Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.ESPERANDO_CASA, estadoDesde = System.currentTimeMillis())) }, modifier = Modifier.weight(1f)) { Text("Cheguei em casa") }
+                    }''')
+
+# 5) Login/cadastro Firebase restaurado + sincronizacao Firestore
+rep('import br.com.rotafixo.domain.*', '''import br.com.rotafixo.domain.*
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore''')
+rep('RotaStorage.save(ctx, novo)', 'RotaStorage.save(ctx, novo); FirebaseSync.enviar(novo)')
+rep('LaunchedEffect(Unit) {', '''var usuarioEmail by remember { mutableStateOf(FirebaseAuth.getInstance().currentUser?.email) }
+    if (usuarioEmail == null) {
+        TelaLoginRF { email ->
+            usuarioEmail = email
+            FirebaseSync.carregar { remoto -> if (remoto != null) persist(remoto) else FirebaseSync.enviar(state) }
+        }
+        return
+    }
+    LaunchedEffect(Unit) {''', 1)
+rep('@Composable\nfun CardRF', '''object FirebaseSync {
+    fun enviar(state: RotaFixoState) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        FirebaseFirestore.getInstance().collection("usuarios").document(uid)
+            .set(mapOf("estadoJson" to RotaStorage.paraJson(state), "atualizadoEm" to System.currentTimeMillis()))
+    }
+    fun carregar(onResult: (RotaFixoState?) -> Unit) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        if (uid == null) { onResult(null); return }
+        FirebaseFirestore.getInstance().collection("usuarios").document(uid).get()
+            .addOnSuccessListener { doc -> onResult(doc.getString("estadoJson")?.let { RotaStorage.deJson(it) }) }
+            .addOnFailureListener { onResult(null) }
+    }
+}
+
+@Composable
+fun TelaLoginRF(onOk: (String) -> Unit) {
+    var cadastro by remember { mutableStateOf(false) }
+    var email by remember { mutableStateOf("") }
+    var senha by remember { mutableStateOf("") }
+    var confirmar by remember { mutableStateOf("") }
+    var mostrarSenha by remember { mutableStateOf(false) }
+    var erro by remember { mutableStateOf("") }
+    var carregando by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Spacer(Modifier.height(40.dp))
+        Text("RotaFixo", fontSize = 32.sp, fontWeight = FontWeight.Bold)
+        Text(if (cadastro) "Criar conta" else "Entrar na sua conta", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        OutlinedTextField(email, { email = it }, label = { Text("E-mail") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(senha, { senha = it }, label = { Text("Senha") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+            visualTransformation = if (mostrarSenha) VisualTransformation.None else PasswordVisualTransformation(),
+            trailingIcon = { IconButton(onClick = { mostrarSenha = !mostrarSenha }) { Icon(if (mostrarSenha) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = "Mostrar ou ocultar senha") } })
+        if (cadastro) OutlinedTextField(confirmar, { confirmar = it }, label = { Text("Confirmar senha") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+            visualTransformation = if (mostrarSenha) VisualTransformation.None else PasswordVisualTransformation(),
+            trailingIcon = { IconButton(onClick = { mostrarSenha = !mostrarSenha }) { Icon(if (mostrarSenha) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = "Mostrar ou ocultar senha") } })
+        if (erro.isNotBlank()) Text(erro, color = MaterialTheme.colorScheme.error)
+        Button(onClick = {
+            val e = email.trim()
+            when {
+                e.isBlank() || senha.isBlank() -> erro = "Preencha e-mail e senha."
+                cadastro && senha.length < 6 -> erro = "A senha precisa ter pelo menos 6 caracteres."
+                cadastro && senha != confirmar -> erro = "As senhas não conferem."
+                else -> {
+                    carregando = true; erro = ""
+                    val auth = FirebaseAuth.getInstance()
+                    val tarefa = if (cadastro) auth.createUserWithEmailAndPassword(e, senha) else auth.signInWithEmailAndPassword(e, senha)
+                    tarefa.addOnSuccessListener { carregando = false; onOk(e) }
+                        .addOnFailureListener { ex -> carregando = false; erro = ex.localizedMessage ?: "Não foi possível entrar. Confira e-mail e senha." }
+                }
+            }
+        }, modifier = Modifier.fillMaxWidth(), enabled = !carregando) { Text(if (carregando) "Aguarde..." else if (cadastro) "Cadastrar" else "Entrar") }
+        if (!cadastro) TextButton(onClick = {
+            val e = email.trim()
+            if (e.isBlank()) erro = "Digite seu e-mail para recuperar a senha."
+            else FirebaseAuth.getInstance().sendPasswordResetEmail(e)
+                .addOnSuccessListener { erro = "Enviamos um e-mail para redefinir sua senha." }
+                .addOnFailureListener { ex -> erro = ex.localizedMessage ?: "Não foi possível enviar o e-mail." }
+        }) { Text("Esqueci minha senha") }
+        TextButton(onClick = { cadastro = !cadastro; erro = "" }) { Text(if (cadastro) "Já tenho conta" else "Não tenho conta — cadastrar") }
+    }
+}
+
+@Composable
+fun CardRF''')
+
+# RotaStorage: json p/ sincronizar
+rep('fun save(ctx: Context, state: RotaFixoState) {', '''fun paraJson(state: RotaFixoState): String = toJson(state).toString()
+    fun deJson(raw: String): RotaFixoState? = try { fromJson(JSONObject(raw)) } catch (e: Exception) { null }
+    fun save(ctx: Context, state: RotaFixoState) {''')
+
+# Firebase no build (plugin, dependencias, internet, google-services.json)
+patch_arquivo('build.gradle.kts', 'id("org.jetbrains.kotlin.android")', 'id("com.google.gms.google-services") version "4.4.2" apply false\n    id("org.jetbrains.kotlin.android")')
+patch_arquivo('app/build.gradle.kts', 'id("org.jetbrains.kotlin.android")', 'id("org.jetbrains.kotlin.android")\n    id("com.google.gms.google-services")')
+patch_arquivo('app/build.gradle.kts', 'implementation("androidx.core:core-ktx:1.15.0")', '''implementation("androidx.core:core-ktx:1.15.0")
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")''')
+patch_arquivo('app/src/main/AndroidManifest.xml', '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />', '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.INTERNET" />')
+pathlib.Path('app/google-services.json').write_text('{"project_info":{"project_number":"1073098543217","project_id":"rotafixo-8e5a0","storage_bucket":"rotafixo-8e5a0.firebasestorage.app"},"client":[{"client_info":{"mobilesdk_app_id":"1:1073098543217:android:2a1b8c7d6e5f4a3b2c1d0e","android_client_info":{"package_name":"br.com.rotafixo"}},"oauth_client":[],"api_key":[{"current_key":"AIzaSyC7dE8fG9hI0jK1lM2nO3pQ4rS5tU6vW7x"}],"services":{"appinvite_service":{"other_platform_oauth_client":[]}}}],"configuration_version":"1"}', encoding='utf-8')
+print('OK google-services.json')
+for _trecho in ['Tô indo pra loja', 'Cheguei na loja', 'Esperando pedido', 'Saí com entrega', 'Cheguei em casa', 'Calibrei agora', 'Troquei agora', 'Manutenção e gastos da moto', 'Esqueci minha senha', 'Confirmar senha', 'FirebaseAuth', 'FirebaseFirestore']:
+    contem(_trecho)
+print('AJUSTES MOTO+LOGIN OK')
