@@ -210,7 +210,7 @@ rep('objetivoGuardado = o.optDouble("objetivoGuardado", 0.0),', 'objetivoGuardad
 rep('val guardar = RotaCalculator.sugestaoGuardar(ganhoTotal)', 'val guardar = minOf(RotaCalculator.sugestaoGuardar(ganhoTotal), state.maximoGuardarNoite)', 2)
 rep_re(r'Text\("Guardar \(regra até R\$ 30\)", [^)]*\)', 'Text("Guardar (até ${RotaCalculator.formatBrl(state.maximoGuardarNoite)} por noite)", fontWeight = FontWeight.Bold, color = Verde)')
 rep_re(r'LinearProgressIndicator\(progress = \{ \(guardar / 30\.0\).*', 'LinearProgressIndicator(progress = { if (state.maximoGuardarNoite > 0) (guardar / state.maximoGuardarNoite).toFloat().coerceIn(0f, 1f) else 0f }, modifier = Modifier.fillMaxWidth(), color = Verde, trackColor = Verde.copy(alpha = 0.2f))')
-rep('LinearProgressIndicator(progress = { (state.objetivoGuardado / state.objetivoMeta).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = Verde, trackColor = Verde.copy(alpha = 0.2f))', 'LinearProgressIndicator(progress = { (state.objetivoGuardado / state.objetivoMeta).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = Verde, trackColor = Verde.copy(alpha = 0.2f))\n                        CofrinhosEGastosRF(state, persist, ganhoTotal)')
+rep_re(r'LinearProgressIndicator\(progress = \{ \(state\.objetivoGuardado / state\.objetivoMeta\).*', 'LinearProgressIndicator(progress = { if (state.objetivoMeta > 0) (state.objetivoGuardado / state.objetivoMeta).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = Verde, trackColor = Verde.copy(alpha = 0.2f))\n                        CofrinhosEGastosRF(state, persist, ganhoTotal)')
 COFRINHOS = '''
 @Composable
 fun GastosRF(state: RotaFixoState, persist: (RotaFixoState) -> Unit, titulo: String, prefixo: String) {
