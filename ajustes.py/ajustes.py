@@ -103,3 +103,5 @@ print('Chegada e textos ajustados.')
 opt(MAIN, 'FirebaseSync.cadastrar(email, senha,', 'if (!modoLogin && senha != confirmarSenha) { erro = "As senhas não conferem. Digite a mesma senha nos dois campos."; carregando = false } else FirebaseSync.cadastrar(email, senha,')
 opt(MAIN, r'\-', '-')
 opt(MAIN, r'[ \;-]+', '[ ;-]+'); opt(MAIN, 'horaAtual()', '""')
+
+opt(MAIN, 'kmRodados = estadoLote.kmRodadosTurno, esperaCasaMin = estadoLote.esperaCasaMinTurno', 'kmRodados = estadoLote.kmTurno, esperaCasaMin = estadoLote.esperaCasaMin, esperaLojaMin = estadoLote.esperaLojaMin, resumoEntregas = estadoLote.entregas.joinToString("\\n") { it.endereco + " - " + RotaCalculator.formatBrl(it.taxaBase) }'); opt(MAIN, 'Regex("^(.+?)[ ;-]+([0-9]+(?:[.,][0-9]{1,2})?)$")', 'Regex("(.+) ([0-9]+[.,][0-9]+)")')
