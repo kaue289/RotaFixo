@@ -299,14 +299,7 @@ jobs:
                   }
               }
 
-              fun sugestaoGuardar(ganho: Double, maximo: Double = 30.0): Double = if (maximo <= 0.0) 0.0 else min(maximo, (when {
-                  when { ganho <= 0.0 -> 0.0
-                  ganho < 60.0 -> round((ganho / 60.0) * 15.0 * 100.0) / 100.0
-                  ganho < 70.0 -> round((15.0 + ((ganho - 60.0) / 10.0) * 5.0) * 100.0) / 100.0
-                  ganho < 100.0 -> round((20.0 + ((ganho - 70.0) / 30.0) * 10.0) * 100.0) / 100.0
-                  else -> 30.0 } / 30.0 * maximo)
-
-              fun semaforo(entrega: Entrega, metaKm: Double, valorRetorno: Double = 2.0): Pair<Int, String> {
+              fun sugestaoGuardar(ganho: Double, maximo: Double = 30.0): Double { if (maximo <= 0.0 || ganho <= 0.0) return 0.0; val base = if (ganho < 100.0) 10.0 else if (ganho < 200.0) 20.0 else 30.0; return min(maximo, base / 30.0 * maximo) } fun semaforo(entrega: Entrega, metaKm: Double, valorRetorno: Double = 2.0): Pair<Int, String> {
                   val total = entrega.taxaBase + if (entrega.temRetorno) valorRetorno else 0.0
                   val idaVolta = max(entrega.distanciaIdaKm * 2.0, 0.2)
                   val rKm = total / idaVolta
