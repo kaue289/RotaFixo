@@ -110,3 +110,9 @@ for _p in pathlib.Path('app').rglob('*.kt'):
     _t = _p.read_text(encoding='utf-8')
     _t2 = _t.replace('RotaCalculator.custoGasolina(estadoLote)', '0.0').replace('estadoLote.kmTurno', '0.0').replace('estadoLote.esperaCasaMin', '0').replace('estadoLote.esperaLojaMin', '0').replace(r'\-', '-')
     if _t2 != _t: _p.write_text(_t2, encoding='utf-8')
+
+for _p in pathlib.Path('app').rglob('*.kt'):
+    _t = _p.read_text(encoding='utf-8')
+    _t2 = _t.replace(r'\s', ' ').replace(r'\-', '-').replace(r'\;', ';').replace(r'\d', '[0-9]')
+    if _t2 != _t: _p.write_text(_t2, encoding='utf-8')
+print('LINHA554', MAIN.read_text(encoding='utf-8').splitlines()[553][:400])
