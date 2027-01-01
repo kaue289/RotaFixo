@@ -160,3 +160,42 @@ _j = _txt.rfind('OutlinedTextField', 0, _i)
 if _j >= 0 and 'value = casa' not in _txt: _txt = _txt[:_j] + _codigo + _txt[_j:]
 MAIN.write_text(_txt, encoding='utf-8')
 print('CASA2', 'value = casa' in _txt, _txt.count('value = casa'))
+
+
+# --- Correcoes dos prints: confirmar senha + olhinho, erros em portugues, topo seguro, recuperacao ---
+def _troca(path, old, new, nome):
+    txt = path.read_text(encoding='utf-8')
+    assert old in txt, 'padrao nao encontrado: ' + nome
+    path.write_text(txt.replace(old, new, 1), encoding='utf-8')
+    print('OK', nome)
+
+_txt = MAIN.read_text(encoding='utf-8')
+if 'var mostrarSenha' not in _txt:
+    _troca(MAIN, 'var senha by remember { mutableStateOf("") }', 'var senha by remember { mutableStateOf("") }\n    var mostrarSenha by remember { mutableStateOf(false) }\n    var mostrarConfirmarSenha by remember { mutableStateOf(false) }', 'vars olhinho')
+if 'var confirmarSenha' not in _txt:
+    _troca(MAIN, 'var senha by remember { mutableStateOf("") }', 'var senha by remember { mutableStateOf("") }\n    var confirmarSenha by remember { mutableStateOf("") }', 'var confirmar')
+
+_campo_senha = 'OutlinedTextField(senha, { senha = it }, label = { Text("Senha (mín. 6 caracteres)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())'
+_novo_campo = '''OutlinedTextField(senha, { senha = it }, label = { Text("Senha (mín. 6 caracteres)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = if (mostrarSenha) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(), trailingIcon = { IconButton(onClick = { mostrarSenha = !mostrarSenha }) { Icon(if (mostrarSenha) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = if (mostrarSenha) "Ocultar senha" else "Mostrar senha") } })
+                if (!modoLogin) OutlinedTextField(confirmarSenha, { confirmarSenha = it }, label = { Text("Confirmar senha") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = if (mostrarConfirmarSenha) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(), trailingIcon = { IconButton(onClick = { mostrarConfirmarSenha = !mostrarConfirmarSenha }) { Icon(if (mostrarConfirmarSenha) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = if (mostrarConfirmarSenha) "Ocultar senha" else "Mostrar senha") } })'''
+_troca(MAIN, _campo_senha, _novo_campo, 'campo senha com olhinho e confirmar senha')
+assert 'Confirmar senha' in MAIN.read_text(encoding='utf-8')
+assert 'senha != confirmarSenha' in MAIN.read_text(encoding='utf-8'), 'validacao senhas nao encontrada'
+assert 'Esqueci minha senha' in MAIN.read_text(encoding='utf-8'), 'botao esqueci nao encontrado'
+assert 'sendPasswordResetEmail' in FIRE.read_text(encoding='utf-8'), 'reset firebase nao encontrado'
+
+_troca(MAIN, 'Enviamos um e-mail para você redefinir a senha.', 'Enviamos um link de redefinição para o seu e-mail cadastrado. Abra o e-mail, toque no link e crie uma nova senha. Verifique também spam e lixo eletrônico.', 'confirmacao recuperacao')
+_txt = MAIN.read_text(encoding='utf-8')
+_txt = _txt.replace('Text(erro, color = Color.Red', 'Text(erro, color = if (erro.startsWith("Enviamos")) Color(0xFF1B7A43) else Color.Red')
+MAIN.write_text(_txt, encoding='utf-8')
+if 'setLanguageCode' not in FIRE.read_text(encoding='utf-8'):
+    _troca(FIRE, 'auth.sendPasswordResetEmail', 'auth.setLanguageCode("pt-BR"); auth.sendPasswordResetEmail', 'email recuperacao em portugues')
+
+_troca(FIRE, '"network" in m ->', '"credential" in m || "incorrect" in m || "malformed" in m || "expired" in m || "wrong password" in m || "user not found" in m -> "E-mail ou senha incorretos."\n                "badly formatted" in m || "invalid email" in m -> "E-mail invalido. Confira e tente de novo."\n                "too many" in m || "blocked" in m -> "Muitas tentativas. Aguarde alguns minutos e tente de novo."\n                "disabled" in m -> "Esta conta foi desativada."\n                "not allowed" in m || "not enabled" in m -> "Este tipo de login nao esta habilitado. Fale com o suporte."\n                "requires recent" in m -> "Por seguranca, entre novamente para continuar."\n                "network" in m ->', 'erros firebase em portugues')
+_troca(FIRE, 'else -> "Não foi possível concluir. Verifique sua conexão e tente novamente. ($m)"', 'else -> "Não foi possível concluir. Verifique sua conexão e tente novamente."', 'erro generico sem ingles')
+
+_txt = MAIN.read_text(encoding='utf-8')
+_txt2, _n = re.subn(r'Modifier\.fillMaxSize\(\)((?:\.[a-zA-Z]+\([^()]*\))*)\.padding\(', r'Modifier.fillMaxSize()\1.statusBarsPadding().padding(', _txt)
+assert _n >= 3, 'poucos containers de tela: %d' % _n
+MAIN.write_text(_txt2, encoding='utf-8')
+print('OK topo seguro em', _n, 'containers')
