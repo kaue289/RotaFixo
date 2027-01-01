@@ -1,0 +1,1521 @@
+name: Build RotaFixo APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Criar projeto RotaFixo completo
+        run: |
+          mkdir -p app/src/main/res/drawable
+          mkdir -p app/src/main/java/br/com/rotafixo/domain
+          mkdir -p app/src/main/java/br/com/rotafixo/service
+
+          cat << 'EOF' > settings.gradle.kts
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "RotaFixo"
+          include(":app")
+          EOF
+
+          cat << 'EOF' > gradle.properties
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          kotlin.code.style=official
+          android.nonTransitiveRClass=true
+          EOF
+
+          cat << 'EOF' > build.gradle.kts
+          plugins {
+              id("com.android.application") version "8.7.3" apply false
+              id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+              id("org.jetbrains.kotlin.plugin.compose") version "2.0.21" apply false
+          }
+          EOF
+
+          cat << 'EOF' > app/build.gradle.kts
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+              id("org.jetbrains.kotlin.plugin.compose")
+          }
+
+          android {
+              namespace = "br.com.rotafixo"
+              compileSdk = 35
+
+              defaultConfig {
+                  applicationId = "br.com.rotafixo"
+                  minSdk = 26
+                  targetSdk = 35
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+
+              buildTypes {
+                  release {
+                      isMinifyEnabled = false
+                  }
+              }
+
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+              buildFeatures {
+                  compose = true
+              }
+          }
+
+          dependencies {
+              implementation("androidx.core:core-ktx:1.15.0")
+              implementation("androidx.activity:activity-compose:1.9.3")
+              implementation(platform("androidx.compose:compose-bom:2024.12.01"))
+              implementation("androidx.compose.ui:ui")
+              implementation("androidx.compose.foundation:foundation")
+              implementation("androidx.compose.material3:material3")
+              implementation("androidx.compose.material:material-icons-extended")
+              implementation("com.google.android.gms:play-services-location:21.3.0")
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.VIBRATE" />
+              <uses-permission android:name="android.permission.WAKE_LOCK" />
+              <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+              <application
+                  android:allowBackup="true"
+                  android:icon="@drawable/ic_rotafixo"
+                  android:label="RotaFixo"
+                  android:theme="@android:style/Theme.Material.NoActionBar">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:launchMode="singleTop"
+                      android:screenOrientation="portrait">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+
+                  <service
+                      android:name=".service.TrackingForegroundService"
+                      android:enabled="true"
+                      android:exported="false"
+                      android:foregroundServiceType="location" />
+              </application>
+          </manifest>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_rotafixo.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path android:fillColor="#0D0D0F" android:pathData="M0,0h108v108h-108z" />
+              <path
+                  android:pathData="M24,78 C16,58 28,28 58,24 C80,22 92,38 84,62"
+                  android:strokeWidth="8"
+                  android:strokeColor="#FF6B00"
+                  android:strokeLineCap="round" />
+              <path android:fillColor="#FF6B00" android:pathData="M82,72m-12,0a12,12 0,1 1,24 0a12,12 0,1 1,-24 0" />
+              <path android:fillColor="#0D0D0F" android:pathData="M82,71m-4.5,0a4.5,4.5 0,1 1,9 0a4.5,4.5 0,1 1,-9 0" />
+              <path
+                  android:pathData="M42,56m-7.5,0a7.5,7.5 0,1 1,15 0a7.5,7.5 0,1 1,-15 0"
+                  android:strokeWidth="4"
+                  android:strokeColor="#FFFFFF" />
+              <path
+                  android:pathData="M67,56m-7.5,0a7.5,7.5 0,1 1,15 0a7.5,7.5 0,1 1,-15 0"
+                  android:strokeWidth="4"
+                  android:strokeColor="#FFFFFF" />
+              <path
+                  android:pathData="M42,53 L53,42 L64,45 L67,55 M50,42 L48,34 L57,34"
+                  android:strokeWidth="4"
+                  android:strokeColor="#FFFFFF"
+                  android:strokeLineCap="round"
+                  android:strokeLineJoin="round" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/java/br/com/rotafixo/domain/RotaFixoData.kt
+          package br.com.rotafixo.domain
+
+          import android.content.Context
+          import org.json.JSONArray
+          import org.json.JSONObject
+          import java.text.SimpleDateFormat
+          import java.util.Date
+          import java.util.Locale
+          import kotlin.math.max
+          import kotlin.math.round
+          import kotlin.math.roundToInt
+
+          enum class TipoTurno(val label: String, val inicio: String, val fim: String) {
+              MANHA("Manhã", "07:00", "14:00"),
+              TARDE("Tarde", "13:00", "19:00"),
+              NOITE("Noite", "19:00", "02:00"),
+              MADRUGADA("Madrugada", "23:00", "06:00")
+          }
+
+          enum class FormaGanho(val label: String) {
+              SO_TAXA("Só taxa"),
+              DIARIA_MAIS_TAXA("Diária + taxa"),
+              SO_DIARIA("Só diária")
+          }
+
+          enum class EstadoTurno {
+              NAO_INICIADO, ESPERANDO_CASA, INDO_LOJA, ESPERANDO_LOJA, EM_ENTREGA, INDO_CASA, ENCERRADO
+          }
+
+          enum class StatusEntrega { PENDENTE, EM_ROTA, ENTREGUE, NAO_LOCALIZADO }
+
+          data class Entrega(
+              val id: Long,
+              val saidaId: Long,
+              val endereco: String,
+              val taxaBase: Double,
+              val temRetorno: Boolean = false,
+              val outraNaVolta: Boolean = false,
+              val distanciaIdaKm: Double = 2.0,
+              val horario: String = "",
+              val duracaoMin: Int = 0,
+              val status: StatusEntrega = StatusEntrega.PENDENTE
+          )
+
+          data class Despesa(
+              val id: Long,
+              val categoria: String,
+              val descricao: String,
+              val valor: Double,
+              val data: String
+          )
+
+          data class Adiantamento(
+              val id: Long,
+              val valor: Double,
+              val forma: String,
+              val origem: String,
+              val obs: String
+          )
+
+          data class FechamentoNoite(
+              val data: String,
+              val entregasConcluidas: Int,
+              val naoLocalizados: Int,
+              val ganhoTotal: Double,
+              val gasolina: Double,
+              val guardado: Double,
+              val sobrouLivre: Double,
+              val kmRodados: Double,
+              val esperaCasaMin: Int,
+              val esperaLojaMin: Int,
+              val resumoEntregas: String
+          )
+
+          data class RotaFixoState(
+              val nomeEntregador: String = "Kaue",
+              val nomeLoja: String = "Don Vitor Burguer",
+              val turno: TipoTurno = TipoTurno.NOITE,
+              val horaInicio: String = "19:00",
+              val horaFim: String = "02:00",
+              val formaGanho: FormaGanho = FormaGanho.SO_TAXA,
+              val valorDiaria: Double = 0.0,
+              val veiculo: String = "Moto",
+              val metaReaisPorKm: Double = 1.50,
+              val enderecoCasa: String = "Minha Casa",
+              val enderecoLoja: String = "Don Vitor Burguer",
+              val casaLat: Double = 0.0,
+              val casaLng: Double = 0.0,
+              val lojaLat: Double = 0.0,
+              val lojaLng: Double = 0.0,
+              val modeloMoto: String = "Honda CG 160",
+              val placaMoto: String = "Fixo 2024",
+              val odometroKm: Double = 32644.8,
+              val pneuTraseiroPsi: Int = 40,
+              val pneuDianteiroPsi: Int = 37,
+              val ultimaCalibragem: String = "26/12/2026",
+              val lembreteSemanas: Int = 1,
+              val kmUltimaTrocaOleo: Double = 32000.0,
+              val intervaloOleoKm: Double = 1000.0,
+              val tipoOleo: String = "Mobil 20W50",
+              val objetivoNome: String = "Cofrinho dívida",
+              val objetivoMeta: Double = 100.0,
+              val objetivoGuardado: Double = 21.0,
+              val estadoTurno: EstadoTurno = EstadoTurno.NAO_INICIADO,
+              val proximoSaidaId: Long = 1L,
+              val entregas: List<Entrega> = emptyList(),
+              val despesas: List<Despesa> = emptyList(),
+              val adiantamentos: List<Adiantamento> = emptyList(),
+              val historico: List<FechamentoNoite> = emptyList()
+          )
+
+          object RotaCalculator {
+              fun formatBrl(v: Double): String = "R$ " + String.format(Locale("pt", "BR"), "%.2f", v)
+              fun formatKm(v: Double): String = String.format(Locale("pt", "BR"), "%.1f", v)
+              fun horaAtual(): String = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+              fun dataAtual(): String = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date())
+
+              fun ganhoNoite(state: RotaFixoState): Double {
+                  val entregues = state.entregas.filter { it.status == StatusEntrega.ENTREGUE }
+                  val base = entregues.sumOf { it.taxaBase }
+                  val retornosUnicos = entregues.filter { it.temRetorno }.map { it.saidaId }.distinct().count()
+                  val totalTaxas = base + (retornosUnicos * 2.0)
+                  return when (state.formaGanho) {
+                      FormaGanho.SO_TAXA -> totalTaxas
+                      FormaGanho.DIARIA_MAIS_TAXA -> state.valorDiaria + totalTaxas
+                      FormaGanho.SO_DIARIA -> state.valorDiaria
+                  }
+              }
+
+              fun sugestaoGuardar(ganho: Double): Double = when {
+                  ganho <= 0.0 -> 0.0
+                  ganho < 60.0 -> round((ganho / 60.0) * 15.0 * 100.0) / 100.0
+                  ganho < 70.0 -> round((15.0 + ((ganho - 60.0) / 10.0) * 5.0) * 100.0) / 100.0
+                  ganho < 100.0 -> round((20.0 + ((ganho - 70.0) / 30.0) * 10.0) * 100.0) / 100.0
+                  else -> 30.0
+              }
+
+              fun semaforo(entrega: Entrega, metaKm: Double): Pair<Int, String> {
+                  val total = entrega.taxaBase + if (entrega.temRetorno) 2.0 else 0.0
+                  val idaVolta = max(entrega.distanciaIdaKm * 2.0, 0.2)
+                  val rKm = total / idaVolta
+                  return when {
+                      rKm >= metaKm -> 1 to "Boa (${formatBrl(rKm)}/km)"
+                      rKm >= metaKm * 0.75 -> 0 to "Média (${formatBrl(rKm)}/km)"
+                      else -> -1 to "Fraca (${formatBrl(rKm)}/km)"
+                  }
+              }
+
+              fun usoOleoPct(s: RotaFixoState): Int {
+                  val rodado = max(0.0, s.odometroKm - s.kmUltimaTrocaOleo)
+                  return ((rodado / s.intervaloOleoKm) * 100.0).roundToInt().coerceIn(0, 100)
+              }
+
+              fun faltaOleoKm(s: RotaFixoState): Int =
+                  max(0, ((s.kmUltimaTrocaOleo + s.intervaloOleoKm) - s.odometroKm).roundToInt())
+          }
+
+          object RotaStorage {
+              private const val PREF = "rotafixo_prefs"
+              private const val KEY = "state_json"
+
+              fun save(ctx: Context, s: RotaFixoState) {
+                  val obj = JSONObject().apply {
+                      put("nomeEntregador", s.nomeEntregador)
+                      put("nomeLoja", s.nomeLoja)
+                      put("turno", s.turno.name)
+                      put("horaInicio", s.horaInicio)
+                      put("horaFim", s.horaFim)
+                      put("formaGanho", s.formaGanho.name)
+                      put("valorDiaria", s.valorDiaria)
+                      put("veiculo", s.veiculo)
+                      put("metaReaisPorKm", s.metaReaisPorKm)
+                      put("enderecoCasa", s.enderecoCasa)
+                      put("enderecoLoja", s.enderecoLoja)
+                      put("casaLat", s.casaLat)
+                      put("casaLng", s.casaLng)
+                      put("lojaLat", s.lojaLat)
+                      put("lojaLng", s.lojaLng)
+                      put("modeloMoto", s.modeloMoto)
+                      put("placaMoto", s.placaMoto)
+                      put("odometroKm", s.odometroKm)
+                      put("pneuTraseiroPsi", s.pneuTraseiroPsi)
+                      put("pneuDianteiroPsi", s.pneuDianteiroPsi)
+                      put("ultimaCalibragem", s.ultimaCalibragem)
+                      put("lembreteSemanas", s.lembreteSemanas)
+                      put("kmUltimaTrocaOleo", s.kmUltimaTrocaOleo)
+                      put("intervaloOleoKm", s.intervaloOleoKm)
+                      put("tipoOleo", s.tipoOleo)
+                      put("objetivoNome", s.objetivoNome)
+                      put("objetivoMeta", s.objetivoMeta)
+                      put("objetivoGuardado", s.objetivoGuardado)
+                      put("estadoTurno", s.estadoTurno.name)
+                      put("proximoSaidaId", s.proximoSaidaId)
+
+                      put("entregas", JSONArray().apply {
+                          s.entregas.forEach { e ->
+                              put(JSONObject().apply {
+                                  put("id", e.id); put("saidaId", e.saidaId); put("endereco", e.endereco)
+                                  put("taxaBase", e.taxaBase); put("temRetorno", e.temRetorno)
+                                  put("outraNaVolta", e.outraNaVolta); put("distanciaIdaKm", e.distanciaIdaKm)
+                                  put("horario", e.horario); put("duracaoMin", e.duracaoMin); put("status", e.status.name)
+                              })
+                          }
+                      })
+                      put("despesas", JSONArray().apply {
+                          s.despesas.forEach { d ->
+                              put(JSONObject().apply {
+                                  put("id", d.id); put("categoria", d.categoria); put("descricao", d.descricao)
+                                  put("valor", d.valor); put("data", d.data)
+                              })
+                          }
+                      })
+                      put("adiantamentos", JSONArray().apply {
+                          s.adiantamentos.forEach { a ->
+                              put(JSONObject().apply {
+                                  put("id", a.id); put("valor", a.valor); put("forma", a.forma)
+                                  put("origem", a.origem); put("obs", a.obs)
+                              })
+                          }
+                      })
+                      put("historico", JSONArray().apply {
+                          s.historico.forEach { h ->
+                              put(JSONObject().apply {
+                                  put("data", h.data); put("entregasConcluidas", h.entregasConcluidas)
+                                  put("naoLocalizados", h.naoLocalizados); put("ganhoTotal", h.ganhoTotal)
+                                  put("gasolina", h.gasolina); put("guardado", h.guardado)
+                                  put("sobrouLivre", h.sobrouLivre); put("kmRodados", h.kmRodados)
+                                  put("esperaCasaMin", h.esperaCasaMin); put("esperaLojaMin", h.esperaLojaMin)
+                                  put("resumoEntregas", h.resumoEntregas)
+                              })
+                          }
+                      })
+                  }
+                  ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString(KEY, obj.toString()).apply()
+              }
+
+              fun load(ctx: Context): RotaFixoState {
+                  val raw = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString(KEY, null) ?: return RotaFixoState()
+                  return try {
+                      val o = JSONObject(raw)
+                      val entregas = mutableListOf<Entrega>()
+                      o.optJSONArray("entregas")?.let { arr ->
+                          for (i in 0 until arr.length()) {
+                              val x = arr.getJSONObject(i)
+                              entregas.add(Entrega(
+                                  id = x.getLong("id"), saidaId = x.getLong("saidaId"),
+                                  endereco = x.getString("endereco"), taxaBase = x.getDouble("taxaBase"),
+                                  temRetorno = x.optBoolean("temRetorno"), outraNaVolta = x.optBoolean("outraNaVolta"),
+                                  distanciaIdaKm = x.optDouble("distanciaIdaKm", 2.0),
+                                  horario = x.optString("horario"), duracaoMin = x.optInt("duracaoMin"),
+                                  status = StatusEntrega.valueOf(x.optString("status", "PENDENTE"))
+                              ))
+                          }
+                      }
+                      val despesas = mutableListOf<Despesa>()
+                      o.optJSONArray("despesas")?.let { arr ->
+                          for (i in 0 until arr.length()) {
+                              val x = arr.getJSONObject(i)
+                              despesas.add(Despesa(x.getLong("id"), x.getString("categoria"), x.getString("descricao"), x.getDouble("valor"), x.getString("data")))
+                          }
+                      }
+                      val adiants = mutableListOf<Adiantamento>()
+                      o.optJSONArray("adiantamentos")?.let { arr ->
+                          for (i in 0 until arr.length()) {
+                              val x = arr.getJSONObject(i)
+                              adiants.add(Adiantamento(x.getLong("id"), x.getDouble("valor"), x.getString("forma"), x.getString("origem"), x.optString("obs")))
+                          }
+                      }
+                      val hist = mutableListOf<FechamentoNoite>()
+                      o.optJSONArray("historico")?.let { arr ->
+                          for (i in 0 until arr.length()) {
+                              val x = arr.getJSONObject(i)
+                              hist.add(FechamentoNoite(
+                                  x.getString("data"), x.getInt("entregasConcluidas"), x.getInt("naoLocalizados"),
+                                  x.getDouble("ganhoTotal"), x.getDouble("gasolina"), x.getDouble("guardado"),
+                                  x.getDouble("sobrouLivre"), x.getDouble("kmRodados"),
+                                  x.getInt("esperaCasaMin"), x.getInt("esperaLojaMin"), x.optString("resumoEntregas")
+                              ))
+                          }
+                      }
+                      RotaFixoState(
+                          nomeEntregador = o.optString("nomeEntregador", "Kaue"),
+                          nomeLoja = o.optString("nomeLoja", "Don Vitor Burguer"),
+                          turno = TipoTurno.valueOf(o.optString("turno", "NOITE")),
+                          horaInicio = o.optString("horaInicio", "19:00"),
+                          horaFim = o.optString("horaFim", "02:00"),
+                          formaGanho = FormaGanho.valueOf(o.optString("formaGanho", "SO_TAXA")),
+                          valorDiaria = o.optDouble("valorDiaria", 0.0),
+                          veiculo = o.optString("veiculo", "Moto"),
+                          metaReaisPorKm = o.optDouble("metaReaisPorKm", 1.5),
+                          enderecoCasa = o.optString("enderecoCasa", "Minha Casa"),
+                          enderecoLoja = o.optString("enderecoLoja", "Don Vitor Burguer"),
+                          casaLat = o.optDouble("casaLat", 0.0),
+                          casaLng = o.optDouble("casaLng", 0.0),
+                          lojaLat = o.optDouble("lojaLat", 0.0),
+                          lojaLng = o.optDouble("lojaLng", 0.0),
+                          modeloMoto = o.optString("modeloMoto", "Honda CG 160"),
+                          placaMoto = o.optString("placaMoto", "Fixo 2024"),
+                          odometroKm = o.optDouble("odometroKm", 32644.8),
+                          pneuTraseiroPsi = o.optInt("pneuTraseiroPsi", 40),
+                          pneuDianteiroPsi = o.optInt("pneuDianteiroPsi", 37),
+                          ultimaCalibragem = o.optString("ultimaCalibragem", "26/12/2026"),
+                          lembreteSemanas = o.optInt("lembreteSemanas", 1),
+                          kmUltimaTrocaOleo = o.optDouble("kmUltimaTrocaOleo", 32000.0),
+                          intervaloOleoKm = o.optDouble("intervaloOleoKm", 1000.0),
+                          tipoOleo = o.optString("tipoOleo", "Mobil 20W50"),
+                          objetivoNome = o.optString("objetivoNome", "Cofrinho dívida"),
+                          objetivoMeta = o.optDouble("objetivoMeta", 100.0),
+                          objetivoGuardado = o.optDouble("objetivoGuardado", 21.0),
+                          estadoTurno = EstadoTurno.valueOf(o.optString("estadoTurno", "NAO_INICIADO")),
+                          proximoSaidaId = o.optLong("proximoSaidaId", 1L),
+                          entregas = entregas,
+                          despesas = despesas,
+                          adiantamentos = adiants,
+                          historico = hist
+                      )
+                  } catch (_: Exception) {
+                      RotaFixoState()
+                  }
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/br/com/rotafixo/service/TrackingForegroundService.kt
+          package br.com.rotafixo.service
+
+          import android.annotation.SuppressLint
+          import android.app.*
+          import android.content.Context
+          import android.content.Intent
+          import android.location.Location
+          import android.media.AudioAttributes
+          import android.media.AudioManager
+          import android.media.RingtoneManager
+          import android.os.*
+          import android.speech.tts.TextToSpeech
+          import androidx.core.app.NotificationCompat
+          import br.com.rotafixo.MainActivity
+          import br.com.rotafixo.domain.EstadoTurno
+          import com.google.android.gms.location.*
+          import kotlinx.coroutines.*
+          import kotlinx.coroutines.flow.MutableStateFlow
+          import kotlinx.coroutines.flow.asStateFlow
+          import java.util.Locale
+          import kotlin.math.roundToInt
+
+          data class Telemetria(
+              val velocidadeKmh: Int = 0,
+              val kmRodados: Double = 0.0,
+              val esperaCasaSeg: Long = 0L,
+              val esperaLojaSeg: Long = 0L,
+              val rodandoSeg: Long = 0L,
+              val entregaAtualSeg: Long = 0L,
+              val ultimaLat: Double = 0.0,
+              val ultimaLng: Double = 0.0,
+              val gpsAtivo: Boolean = false
+          )
+
+          class TrackingForegroundService : Service(), TextToSpeech.OnInitListener {
+
+              companion object {
+                  const val CHANNEL_ID = "rotafixo_gps_channel"
+                  const val NOTIF_ID = 1001
+                  const val ACTION_TESTAR_SOM = "br.com.rotafixo.TESTAR_SOM"
+                  const val ACTION_RESET = "br.com.rotafixo.RESET"
+
+                  private val _telemetria = MutableStateFlow(Telemetria())
+                  val telemetria = _telemetria.asStateFlow()
+
+                  @Volatile var estadoTurnoAtual: EstadoTurno = EstadoTurno.NAO_INICIADO
+                  @Volatile var casaLat: Double = 0.0
+                  @Volatile var casaLng: Double = 0.0
+                  @Volatile var lojaLat: Double = 0.0
+                  @Volatile var lojaLng: Double = 0.0
+                  @Volatile var onChegadaAuto: ((String) -> Unit)? = null
+
+                  fun resetarContadores() {
+                      _telemetria.value = _telemetria.value.copy(
+                          kmRodados = 0.0, esperaCasaSeg = 0L, esperaLojaSeg = 0L, rodandoSeg = 0L, entregaAtualSeg = 0L
+                      )
+                  }
+              }
+
+              private lateinit var fusedClient: FusedLocationProviderClient
+              private lateinit var locationCallback: LocationCallback
+              private var tts: TextToSpeech? = null
+              private var ttsReady = false
+              private var wakeLock: PowerManager.WakeLock? = null
+              private val serviceScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+              private var lastLocation: Location? = null
+              private val speeds = ArrayDeque<Float>(3)
+
+              override fun onCreate() {
+                  super.onCreate()
+                  criarCanal()
+                  tts = TextToSpeech(this, this)
+                  fusedClient = LocationServices.getFusedLocationProviderClient(this)
+
+                  val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+                  wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "RotaFixo::GpsLock")
+                  wakeLock?.acquire(10 * 60 * 60 * 1000L)
+
+                  locationCallback = object : LocationCallback() {
+                      override fun onLocationResult(res: LocationResult) {
+                          for (loc in res.locations) processarLoc(loc)
+                      }
+                  }
+
+                  serviceScope.launch {
+                      while (isActive) {
+                          delay(1000L)
+                          val t = _telemetria.value
+                          _telemetria.value = when (estadoTurnoAtual) {
+                              EstadoTurno.ESPERANDO_CASA -> t.copy(esperaCasaSeg = t.esperaCasaSeg + 1)
+                              EstadoTurno.ESPERANDO_LOJA -> t.copy(esperaLojaSeg = t.esperaLojaSeg + 1)
+                              EstadoTurno.EM_ENTREGA -> t.copy(rodandoSeg = t.rodandoSeg + 1, entregaAtualSeg = t.entregaAtualSeg + 1)
+                              EstadoTurno.INDO_LOJA, EstadoTurno.INDO_CASA -> t.copy(rodandoSeg = t.rodandoSeg + 1)
+                              else -> t
+                          }
+                      }
+                  }
+              }
+
+              override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+                  if (intent?.action == ACTION_TESTAR_SOM) {
+                      tocarAlerta("Rota Fixo ativo! Alerta sonoro funcionando.")
+                      return START_STICKY
+                  }
+                  if (intent?.action == ACTION_RESET) {
+                      resetarContadores()
+                      return START_STICKY
+                  }
+                  startForeground(NOTIF_ID, criarNotif("GPS ativo em segundo plano"))
+                  iniciarGps()
+                  return START_STICKY
+              }
+
+              @SuppressLint("MissingPermission")
+              private fun iniciarGps() {
+                  try {
+                      val req = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 2500L)
+                          .setMinUpdateIntervalMillis(1500L)
+                          .build()
+                      fusedClient.requestLocationUpdates(req, locationCallback, Looper.getMainLooper())
+                      _telemetria.value = _telemetria.value.copy(gpsAtivo = true)
+                  } catch (_: SecurityException) {}
+              }
+
+              private fun processarLoc(loc: Location) {
+                  if (loc.hasAccuracy() && loc.accuracy > 28f) return
+
+                  val prev = lastLocation
+                  var deltaKm = 0.0
+                  var velMs = if (loc.hasSpeed() && loc.speed >= 0f) loc.speed else 0f
+
+                  if (prev != null) {
+                      val distM = prev.distanceTo(loc)
+                      val dtSec = ((loc.time - prev.time) / 1000f).coerceAtLeast(1f)
+                      val fallbackMs = distM / dtSec
+                      if (!loc.hasSpeed() || (loc.speed < 2f && fallbackMs in 4f..35f)) {
+                          velMs = fallbackMs
+                      }
+                      if (distM >= 4f && fallbackMs <= 45f) {
+                          deltaKm = distM / 1000.0
+                      }
+                  }
+                  lastLocation = loc
+
+                  val kmh = velMs * 3.6f
+                  if (speeds.size == 3) speeds.removeFirst()
+                  speeds.addLast(kmh)
+                  val kmhSuave = speeds.average().roundToInt().let { if (it < 3) 0 else it }
+
+                  val t = _telemetria.value
+                  _telemetria.value = t.copy(
+                      velocidadeKmh = kmhSuave,
+                      kmRodados = t.kmRodados + deltaKm,
+                      ultimaLat = loc.latitude,
+                      ultimaLng = loc.longitude
+                  )
+
+                  verificarChegada(loc)
+              }
+
+              private fun verificarChegada(loc: Location) {
+                  val dist = FloatArray(1)
+                  if (estadoTurnoAtual == EstadoTurno.INDO_LOJA && lojaLat != 0.0) {
+                      Location.distanceBetween(loc.latitude, loc.longitude, lojaLat, lojaLng, dist)
+                      if (dist[0] <= 65f) {
+                          estadoTurnoAtual = EstadoTurno.ESPERANDO_LOJA
+                          tocarAlerta("Chegou na loja!")
+                          onChegadaAuto?.invoke("LOJA")
+                      }
+                  } else if (estadoTurnoAtual == EstadoTurno.INDO_CASA && casaLat != 0.0) {
+                      Location.distanceBetween(loc.latitude, loc.longitude, casaLat, casaLng, dist)
+                      if (dist[0] <= 65f) {
+                          estadoTurnoAtual = EstadoTurno.ESPERANDO_CASA
+                          tocarAlerta("Chegou em casa!")
+                          onChegadaAuto?.invoke("CASA")
+                      }
+                  }
+              }
+
+              @Suppress("DEPRECATION")
+              private fun tocarAlerta(texto: String) {
+                  try {
+                      val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                          ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                      val rt = RingtoneManager.getRingtone(applicationContext, uri)
+                      rt.audioAttributes = AudioAttributes.Builder()
+                          .setUsage(AudioAttributes.USAGE_ALARM)
+                          .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                          .build()
+                      rt.play()
+                  } catch (_: Exception) {}
+
+                  try {
+                      val vib = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+                      vib.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 400, 150, 400), -1))
+                  } catch (_: Exception) {}
+
+                  if (ttsReady) {
+                      val params = Bundle().apply {
+                          putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_ALARM)
+                      }
+                      tts?.speak(texto, TextToSpeech.QUEUE_FLUSH, params, "ROTAFIXO")
+                  }
+              }
+
+              override fun onInit(status: Int) {
+                  if (status == TextToSpeech.SUCCESS) {
+                      tts?.language = Locale("pt", "BR")
+                      ttsReady = true
+                  }
+              }
+
+              private fun criarCanal() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      val canal = NotificationChannel(CHANNEL_ID, "GPS RotaFixo", NotificationManager.IMPORTANCE_LOW)
+                      getSystemService(NotificationManager::class.java).createNotificationChannel(canal)
+                  }
+              }
+
+              private fun criarNotif(msg: String): Notification {
+                  val pi = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+                  return NotificationCompat.Builder(this, CHANNEL_ID)
+                      .setContentTitle("RotaFixo • Em andamento")
+                      .setContentText(msg)
+                      .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+                      .setContentIntent(pi)
+                      .setOngoing(true)
+                      .build()
+              }
+
+              override fun onDestroy() {
+                  serviceScope.cancel()
+                  fusedClient.removeLocationUpdates(locationCallback)
+                  tts?.shutdown()
+                  if (wakeLock?.isHeld == true) wakeLock?.release()
+                  super.onDestroy()
+              }
+
+              override fun onBind(intent: Intent?): IBinder? = null
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/br/com/rotafixo/MainActivity.kt
+          package br.com.rotafixo
+
+          import android.Manifest
+          import android.annotation.SuppressLint
+          import android.content.Intent
+          import android.net.Uri
+          import android.os.Build
+          import android.os.Bundle
+          import android.os.PowerManager
+          import android.provider.Settings
+          import android.widget.Toast
+          import androidx.activity.ComponentActivity
+          import androidx.activity.compose.rememberLauncherForActivityResult
+          import androidx.activity.compose.setContent
+          import androidx.activity.result.contract.ActivityResultContracts
+          import androidx.compose.foundation.*
+          import androidx.compose.foundation.layout.*
+          import androidx.compose.foundation.lazy.LazyColumn
+          import androidx.compose.foundation.lazy.items
+          import androidx.compose.foundation.shape.RoundedCornerShape
+          import androidx.compose.foundation.text.KeyboardOptions
+          import androidx.compose.material.icons.Icons
+          import androidx.compose.material.icons.filled.*
+          import androidx.compose.material3.*
+          import androidx.compose.runtime.*
+          import androidx.compose.ui.Alignment
+          import androidx.compose.ui.Modifier
+          import androidx.compose.ui.draw.clip
+          import androidx.compose.ui.graphics.Color
+          import androidx.compose.ui.graphics.vector.ImageVector
+          import androidx.compose.ui.platform.LocalContext
+          import androidx.compose.ui.text.font.FontWeight
+          import androidx.compose.ui.text.input.KeyboardType
+          import androidx.compose.ui.text.style.TextOverflow
+          import androidx.compose.ui.unit.dp
+          import androidx.compose.ui.unit.sp
+          import androidx.core.content.ContextCompat
+          import br.com.rotafixo.domain.*
+          import br.com.rotafixo.service.TrackingForegroundService
+
+          private object ColorsRF {
+              val Bg = Color(0xFF0D0D0F)
+              val Card = Color(0xFF17171C)
+              val Border = Color(0xFF282832)
+              val Orange = Color(0xFFFF6B00)
+              val Green = Color(0xFF16A34A)
+              val GreenSoft = Color(0x2616A34A)
+              val Yellow = Color(0xFFEAB308)
+              val Red = Color(0xFFDC2626)
+              val Muted = Color(0xFF9CA3AF)
+          }
+
+          enum class AbaRF(val titulo: String, val icone: ImageVector) {
+              NOITE("Noite", Icons.Default.DarkMode),
+              ENTREGAS("Entregas", Icons.Default.Inventory2),
+              ROTA("Rota", Icons.Default.AltRoute),
+              DINHEIRO("Dinheiro", Icons.Default.Payments),
+              MOTO("Moto", Icons.Default.TwoWheeler)
+          }
+
+          class MainActivity : ComponentActivity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContent {
+                      MaterialTheme(colorScheme = darkColorScheme(background = ColorsRF.Bg, surface = ColorsRF.Card)) {
+                          RotaFixoAppScreen()
+                      }
+                  }
+              }
+          }
+
+          @Composable
+          fun RotaFixoAppScreen() {
+              val ctx = LocalContext.current
+              var state by remember { mutableStateOf(RotaStorage.load(ctx)) }
+              val latestState by rememberUpdatedState(state)
+              val telemetria by TrackingForegroundService.telemetria.collectAsState()
+              var aba by remember { mutableStateOf(AbaRF.NOITE) }
+
+              var showNovaEntrega by remember { mutableStateOf(false) }
+              var entregaEditando by remember { mutableStateOf<Entrega?>(null) }
+              var showPerguntaDestino by remember { mutableStateOf(false) }
+              var showDespesa by remember { mutableStateOf(false) }
+              var showAdiantamento by remember { mutableStateOf(false) }
+              var showConfig by remember { mutableStateOf(false) }
+              var showHistorico by remember { mutableStateOf(false) }
+              var showRelatorioFinal by remember { mutableStateOf<FechamentoNoite?>(null) }
+
+              fun persist(novo: RotaFixoState) {
+                  state = novo
+                  TrackingForegroundService.estadoTurnoAtual = novo.estadoTurno
+                  TrackingForegroundService.casaLat = novo.casaLat
+                  TrackingForegroundService.casaLng = novo.casaLng
+                  TrackingForegroundService.lojaLat = novo.lojaLat
+                  TrackingForegroundService.lojaLng = novo.lojaLng
+                  RotaStorage.save(ctx, novo)
+              }
+
+              LaunchedEffect(Unit) {
+                  TrackingForegroundService.estadoTurnoAtual = state.estadoTurno
+                  TrackingForegroundService.casaLat = state.casaLat
+                  TrackingForegroundService.casaLng = state.casaLng
+                  TrackingForegroundService.lojaLat = state.lojaLat
+                  TrackingForegroundService.lojaLng = state.lojaLng
+                  TrackingForegroundService.onChegadaAuto = { dest ->
+                      val novoEst = if (dest == "LOJA") EstadoTurno.ESPERANDO_LOJA else EstadoTurno.ESPERANDO_CASA
+                      persist(latestState.copy(estadoTurno = novoEst))
+                  }
+              }
+
+              val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+                  val intent = Intent(ctx, TrackingForegroundService::class.java)
+                  ContextCompat.startForegroundService(ctx, intent)
+              }
+
+              @SuppressLint("BatteryLife")
+              fun pedirPermissoesEIniciar() {
+                  val perms = mutableListOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+                  if (Build.VERSION.SDK_INT >= 33) perms.add(Manifest.permission.POST_NOTIFICATIONS)
+                  permLauncher.launch(perms.toTypedArray())
+
+                  val pm = ctx.getSystemService(PowerManager::class.java)
+                  if (!pm.isIgnoringBatteryOptimizations(ctx.packageName)) {
+                      try {
+                          ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}")))
+                      } catch (_: Exception) {}
+                  }
+              }
+
+              val ganhoTotal = RotaCalculator.ganhoNoite(state)
+              val qtdEntregues = state.entregas.count { it.status == StatusEntrega.ENTREGUE }
+              val qtdNaoLoc = state.entregas.count { it.status == StatusEntrega.NAO_LOCALIZADO }
+              val proxima = state.entregas.firstOrNull { it.status == StatusEntrega.EM_ROTA || it.status == StatusEntrega.PENDENTE }
+
+              Scaffold(
+                  containerColor = ColorsRF.Bg,
+                  bottomBar = {
+                      NavigationBar(containerColor = Color(0xFF111115), tonalElevation = 0.dp) {
+                          AbaRF.entries.forEach { item ->
+                              val sel = aba == item
+                              NavigationBarItem(
+                                  selected = sel,
+                                  onClick = { aba = item },
+                                  icon = { Icon(item.icone, null, tint = if (sel) ColorsRF.Orange else ColorsRF.Muted) },
+                                  label = { Text(item.titulo, fontSize = 11.sp, maxLines = 1, color = if (sel) ColorsRF.Orange else ColorsRF.Muted) },
+                                  colors = NavigationBarItemDefaults.colors(indicatorColor = Color.Transparent)
+                              )
+                          }
+                      }
+                  }
+              ) { pad ->
+                  Box(Modifier.padding(pad).fillMaxSize()) {
+                      when (aba) {
+                          AbaRF.NOITE -> Column(
+                              Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                              verticalArrangement = Arrangement.spacedBy(10.dp)
+                          ) {
+                              Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                  Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(ColorsRF.Orange), contentAlignment = Alignment.Center) {
+                                      Icon(Icons.Default.TwoWheeler, null, tint = Color.White)
+                                  }
+                                  Spacer(Modifier.width(10.dp))
+                                  Column(Modifier.weight(1f)) {
+                                      Row {
+                                          Text("Rota", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                                          Text("Fixo", color = ColorsRF.Orange, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                                      }
+                                      Text("Aplicativo para entregador fixo", color = ColorsRF.Muted, fontSize = 11.sp)
+                                  }
+                                  Surface(color = ColorsRF.Card, shape = RoundedCornerShape(8.dp), border = BorderStroke(1.dp, ColorsRF.Border)) {
+                                      Text(
+                                          "${telemetria.velocidadeKmh} km/h",
+                                          color = if (telemetria.velocidadeKmh > 60) ColorsRF.Red else ColorsRF.Green,
+                                          fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                                          modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)
+                                      )
+                                  }
+                                  IconButton(onClick = {
+                                      ctx.startService(Intent(ctx, TrackingForegroundService::class.java).setAction(TrackingForegroundService.ACTION_TESTAR_SOM))
+                                  }) { Icon(Icons.Default.NotificationsActive, null, tint = Color.White) }
+                                  IconButton(onClick = { showConfig = true }) { Icon(Icons.Default.Settings, null, tint = Color.White) }
+                              }
+
+                              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                  Surface(color = ColorsRF.Card, shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, ColorsRF.Border), modifier = Modifier.clickable { showConfig = true }) {
+                                      Text("${state.nomeEntregador} • ${state.nomeLoja}", color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+                                  }
+                                  TextButton(onClick = { entregaEditando = null; showNovaEntrega = true }) {
+                                      Text("+ Lançar entrega", color = ColorsRF.Orange, fontWeight = FontWeight.Bold)
+                                  }
+                              }
+
+                              CardRF {
+                                  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                      Column(Modifier.weight(1f)) {
+                                          Text("${state.turno.label} (${state.horaInicio}–${state.horaFim})", color = ColorsRF.Muted, fontSize = 11.sp)
+                                          Text(
+                                              when (state.estadoTurno) {
+                                                  EstadoTurno.NAO_INICIADO -> "Turno não iniciado"
+                                                  EstadoTurno.ESPERANDO_CASA -> "Esperando em casa"
+                                                  EstadoTurno.INDO_LOJA -> "Indo para a loja"
+                                                  EstadoTurno.ESPERANDO_LOJA -> "Esperando na loja"
+                                                  EstadoTurno.EM_ENTREGA -> "Em entrega"
+                                                  EstadoTurno.INDO_CASA -> "Voltando para casa"
+                                                  EstadoTurno.ENCERRADO -> "Noite encerrada"
+                                              }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp
+                                          )
+                                      }
+                                      if (state.estadoTurno == EstadoTurno.NAO_INICIADO || state.estadoTurno == EstadoTurno.ENCERRADO) {
+                                          Button(
+                                              onClick = {
+                                                  pedirPermissoesEIniciar()
+                                                  persist(state.copy(estadoTurno = EstadoTurno.ESPERANDO_CASA))
+                                              },
+                                              colors = ButtonDefaults.buttonColors(containerColor = ColorsRF.Orange)
+                                          ) { Text("Começar expediente", fontSize = 12.sp) }
+                                      }
+                                  }
+                              }
+
+                              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                  CardRF(Modifier.weight(1.35f)) {
+                                      Text("Taxas da noite", color = ColorsRF.Muted, fontSize = 12.sp)
+                                      Text(RotaCalculator.formatBrl(ganhoTotal), color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                                  }
+                                  CardRF(Modifier.weight(1f)) {
+                                      Text("$qtdEntregues", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                                      Text("entregas entregues", color = ColorsRF.Muted, fontSize = 11.sp)
+                                      if (qtdNaoLoc > 0) Text("$qtdNaoLoc não loc.", color = ColorsRF.Red, fontSize = 11.sp)
+                                  }
+                              }
+
+                              CardRF {
+                                  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                      Text("Próxima entrega", color = ColorsRF.Muted, fontSize = 12.sp)
+                                      Text(RotaCalculator.formatBrl(proxima?.taxaBase ?: 0.0), color = ColorsRF.Orange, fontWeight = FontWeight.Bold)
+                                  }
+                                  Spacer(Modifier.height(4.dp))
+                                  Row(verticalAlignment = Alignment.CenterVertically) {
+                                      Icon(Icons.Default.LocationOn, null, tint = ColorsRF.Orange)
+                                      Spacer(Modifier.width(6.dp))
+                                      Text(proxima?.endereco ?: "Nenhuma entrega pendente", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                  }
+                                  if (proxima != null) {
+                                      val (cor, txt) = RotaCalculator.semaforo(proxima, state.metaReaisPorKm)
+                                      Text(
+                                          txt,
+                                          color = if (cor > 0) ColorsRF.Green else if (cor == 0) ColorsRF.Yellow else ColorsRF.Red,
+                                          fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp)
+                                      )
+                                  }
+                              }
+
+                              Button(
+                                  onClick = {
+                                      if (proxima == null) {
+                                          Toast.makeText(ctx, "Lance uma entrega primeiro", Toast.LENGTH_SHORT).show()
+                                      } else {
+                                          if (state.estadoTurno == EstadoTurno.NAO_INICIADO) pedirPermissoesEIniciar()
+                                          val lista = state.entregas.map { if (it.id == proxima.id) it.copy(status = StatusEntrega.EM_ROTA) else it }
+                                          persist(state.copy(estadoTurno = EstadoTurno.EM_ENTREGA, entregas = lista))
+                                      }
+                                  },
+                                  colors = ButtonDefaults.buttonColors(containerColor = ColorsRF.Orange),
+                                  shape = RoundedCornerShape(14.dp),
+                                  modifier = Modifier.fillMaxWidth().height(54.dp)
+                              ) {
+                                  Icon(Icons.Default.Publish, null)
+                                  Spacer(Modifier.width(8.dp))
+                                  Text("Saí com a entrega", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                              }
+
+                              Button(
+                                  onClick = {
+                                      val atual = proxima ?: return@Button
+                                      val lista = state.entregas.map { if (it.id == atual.id) it.copy(status = StatusEntrega.ENTREGUE) else it }
+                                      persist(state.copy(entregas = lista))
+                                      showPerguntaDestino = true
+                                  },
+                                  colors = ButtonDefaults.buttonColors(containerColor = ColorsRF.Green),
+                                  shape = RoundedCornerShape(14.dp),
+                                  modifier = Modifier.fillMaxWidth().height(54.dp)
+                              ) { Text("✓  Entreguei  ✓", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+
+                              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                  OutlinedButton(
+                                      onClick = {
+                                          val atual = proxima ?: return@OutlinedButton
+                                          val lista = state.entregas.map { if (it.id == atual.id) it.copy(temRetorno = !it.temRetorno) else it }
+                                          persist(state.copy(entregas = lista))
+                                      },
+                                      border = BorderStroke(1.dp, ColorsRF.Orange), shape = RoundedCornerShape(12.dp),
+                                      modifier = Modifier.weight(1f).height(44.dp)
+                                  ) { Text(if (proxima?.temRetorno == true) "Retorno ATIVO (+R$ 2)" else "Maquininha (+R$ 2)", color = ColorsRF.Orange, fontSize = 12.sp, maxLines = 1) }
+
+                                  OutlinedButton(
+                                      onClick = {
+                                          val atual = proxima ?: return@OutlinedButton
+                                          val lista = state.entregas.map { if (it.id == atual.id) it.copy(status = StatusEntrega.NAO_LOCALIZADO) else it }
+                                          persist(state.copy(entregas = lista))
+                                          showPerguntaDestino = true
+                                      },
+                                      border = BorderStroke(1.dp, ColorsRF.Red), shape = RoundedCornerShape(12.dp),
+                                      modifier = Modifier.weight(1f).height(44.dp)
+                                  ) { Text("Não localizado", color = ColorsRF.Red, fontSize = 12.sp, maxLines = 1) }
+                              }
+
+                              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                  CardRF(Modifier.weight(1f)) {
+                                      Text("Esperando em casa", color = ColorsRF.Muted, fontSize = 11.sp)
+                                      Text("${telemetria.esperaCasaSeg / 60} min", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                  }
+                                  CardRF(Modifier.weight(1f)) {
+                                      Text("Esperando na loja", color = ColorsRF.Muted, fontSize = 11.sp)
+                                      Text("${telemetria.esperaLojaSeg / 60} min", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                  }
+                              }
+
+                              Button(
+                                  onClick = {
+                                      val gas = state.despesas.filter { it.categoria == "Gasolina" }.sumOf { it.valor }
+                                      val guardar = RotaCalculator.sugestaoGuardar(ganhoTotal)
+                                      val livre = (ganhoTotal - gas - guardar).coerceAtLeast(0.0)
+                                      val fech = FechamentoNoite(
+                                          data = RotaCalculator.dataAtual(),
+                                          entregasConcluidas = qtdEntregues,
+                                          naoLocalizados = qtdNaoLoc,
+                                          ganhoTotal = ganhoTotal,
+                                          gasolina = gas,
+                                          guardado = guardar,
+                                          sobrouLivre = livre,
+                                          kmRodados = telemetria.kmRodados,
+                                          esperaCasaMin = (telemetria.esperaCasaSeg / 60).toInt(),
+                                          esperaLojaMin = (telemetria.esperaLojaSeg / 60).toInt(),
+                                          resumoEntregas = state.entregas.joinToString("\n") { "${it.endereco} • ${RotaCalculator.formatBrl(it.taxaBase)} (${it.status.name})" }
+                                      )
+                                      persist(state.copy(
+                                          estadoTurno = EstadoTurno.ENCERRADO,
+                                          objetivoGuardado = state.objetivoGuardado + guardar,
+                                          historico = listOf(fech) + state.historico
+                                      ))
+                                      ctx.stopService(Intent(ctx, TrackingForegroundService::class.java))
+                                      showRelatorioFinal = fech
+                                  },
+                                  colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF23232B)),
+                                  modifier = Modifier.fillMaxWidth()
+                              ) { Text("Encerrei a noite (gerar relatório)", color = Color.White) }
+                          }
+
+                          AbaRF.ENTREGAS -> Column(Modifier.fillMaxSize().padding(16.dp)) {
+                              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                  Column {
+                                      Text("Entregas", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                                      Text("Hoje • ${state.entregas.size} lançadas", color = ColorsRF.Muted, fontSize = 12.sp)
+                                  }
+                                  IconButton(onClick = { entregaEditando = null; showNovaEntrega = true }) {
+                                      Icon(Icons.Default.AddCircle, null, tint = ColorsRF.Orange, modifier = Modifier.size(32.dp))
+                                  }
+                              }
+                              Spacer(Modifier.height(8.dp))
+                              LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                  items(state.entregas) { e ->
+                                      val (cor, txt) = RotaCalculator.semaforo(e, state.metaReaisPorKm)
+                                      CardRF(Modifier.clickable { entregaEditando = e; showNovaEntrega = true }) {
+                                          Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                              Column(Modifier.weight(1f)) {
+                                                  Text(e.endereco, color = Color.White, fontWeight = FontWeight.Bold)
+                                                  Text("${e.horario} • ${RotaCalculator.formatKm(e.distanciaIdaKm)} km • $txt",
+                                                      color = if (cor > 0) ColorsRF.Green else if (cor == 0) ColorsRF.Yellow else ColorsRF.Red, fontSize = 11.sp)
+                                                  if (e.temRetorno) Text("Retorno (+R$ 2)", color = ColorsRF.Orange, fontSize = 11.sp)
+                                                  if (e.status == StatusEntrega.NAO_LOCALIZADO) Text("Cliente não localizado (sem taxa)", color = ColorsRF.Red, fontSize = 11.sp)
+                                              }
+                                              Text(if (e.status == StatusEntrega.NAO_LOCALIZADO) "R$ 0,00" else RotaCalculator.formatBrl(e.taxaBase), color = Color.White, fontWeight = FontWeight.Bold)
+                                          }
+                                      }
+                                  }
+                              }
+                          }
+
+                          AbaRF.ROTA -> Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                              Text("Rota", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                              CardRF(Modifier.weight(1f)) {
+                                  Text("Ordem real da rota", color = ColorsRF.Orange, fontWeight = FontWeight.Bold)
+                                  Spacer(Modifier.height(6.dp))
+                                  Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                      Text("1. Casa: ${state.enderecoCasa}", color = Color.White, fontSize = 13.sp)
+                                      Text("2. Loja: ${state.enderecoLoja}", color = Color.White, fontSize = 13.sp)
+                                      state.entregas.forEachIndexed { idx, e ->
+                                          Text("${idx + 3}. ${e.endereco} (${e.status.name})", color = ColorsRF.Muted, fontSize = 12.sp)
+                                      }
+                                  }
+                              }
+                              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                  CardRF(Modifier.weight(1f)) {
+                                      Text("${RotaCalculator.formatKm(telemetria.kmRodados)} km", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                      Text("rodados na noite", color = ColorsRF.Muted, fontSize = 11.sp)
+                                  }
+                                  CardRF(Modifier.weight(1f)) {
+                                      Text("${telemetria.rodandoSeg / 60} min", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                      Text("rodando", color = ColorsRF.Muted, fontSize = 11.sp)
+                                  }
+                              }
+                              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                  Button(
+                                      onClick = {
+                                          val dest = Uri.encode(proxima?.endereco ?: state.enderecoLoja)
+                                          ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=$dest")))
+                                      },
+                                      colors = ButtonDefaults.buttonColors(containerColor = ColorsRF.Orange), modifier = Modifier.weight(1f).height(50.dp)
+                                  ) { Text("Google Maps", fontWeight = FontWeight.Bold) }
+                                  OutlinedButton(
+                                      onClick = {
+                                          val dest = Uri.encode(proxima?.endereco ?: state.enderecoLoja)
+                                          ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://waze.com/ul?q=$dest&navigate=yes")))
+                                      },
+                                      border = BorderStroke(1.dp, ColorsRF.Orange), modifier = Modifier.weight(1f).height(50.dp)
+                                  ) { Text("Waze", color = ColorsRF.Orange, fontWeight = FontWeight.Bold) }
+                              }
+                              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                  OutlinedButton(
+                                      onClick = {
+                                          if (telemetria.ultimaLat != 0.0) {
+                                              persist(state.copy(casaLat = telemetria.ultimaLat, casaLng = telemetria.ultimaLng))
+                                              Toast.makeText(ctx, "GPS da Casa salvo!", Toast.LENGTH_SHORT).show()
+                                          } else Toast.makeText(ctx, "Inicie o expediente para ativar o GPS", Toast.LENGTH_SHORT).show()
+                                      }, modifier = Modifier.weight(1f)
+                                  ) { Text("Marcar GPS Casa", color = Color.White, fontSize = 11.sp) }
+                                  OutlinedButton(
+                                      onClick = {
+                                          if (telemetria.ultimaLat != 0.0) {
+                                              persist(state.copy(lojaLat = telemetria.ultimaLat, lojaLng = telemetria.ultimaLng))
+                                              Toast.makeText(ctx, "GPS da Loja salvo!", Toast.LENGTH_SHORT).show()
+                                          } else Toast.makeText(ctx, "Inicie o expediente para ativar o GPS", Toast.LENGTH_SHORT).show()
+                                      }, modifier = Modifier.weight(1f)
+                                  ) { Text("Marcar GPS Loja", color = Color.White, fontSize = 11.sp) }
+                              }
+                          }
+
+                          AbaRF.DINHEIRO -> Column(
+                              Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                              verticalArrangement = Arrangement.spacedBy(10.dp)
+                          ) {
+                              val guardar = RotaCalculator.sugestaoGuardar(ganhoTotal)
+                              val gastos = state.despesas.sumOf { it.valor }
+                              val gas = state.despesas.filter { it.categoria == "Gasolina" }.sumOf { it.valor }
+                              val adiants = state.adiantamentos.sumOf { it.valor }
+                              val aReceber = (ganhoTotal - adiants).coerceAtLeast(0.0)
+                              val sobrou = (ganhoTotal - gas - guardar).coerceAtLeast(0.0)
+
+                              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                  Text("Dinheiro", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                                  TextButton(onClick = { showHistorico = true }) { Text("Pastas / Mês", color = ColorsRF.Orange) }
+                              }
+                              CardRF {
+                                  Text("Total ganho", color = ColorsRF.Muted, fontSize = 12.sp)
+                                  Text(RotaCalculator.formatBrl(ganhoTotal), color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                                  Text("A receber da loja (descontando adiant.): ${RotaCalculator.formatBrl(aReceber)}", color = ColorsRF.Green, fontSize = 12.sp)
+                              }
+                              CardRF {
+                                  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                      Text("Guardar (regra até R$ 30)", color = Color.White, fontWeight = FontWeight.Bold)
+                                      Text(RotaCalculator.formatBrl(guardar), color = ColorsRF.Orange, fontWeight = FontWeight.Bold)
+                                  }
+                                  LinearProgressIndicator(progress = { (guardar / 30.0).toFloat().coerceIn(0f, 1f) }, color = ColorsRF.Orange, trackColor = ColorsRF.Border, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                              }
+                              CardRF {
+                                  val falta = (state.objetivoMeta - state.objetivoGuardado).coerceAtLeast(0.0)
+                                  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                      Text(state.objetivoNome, color = Color.White, fontWeight = FontWeight.Bold)
+                                      Text(RotaCalculator.formatBrl(state.objetivoGuardado), color = Color.White, fontWeight = FontWeight.Bold)
+                                  }
+                                  Text("Meta: ${RotaCalculator.formatBrl(state.objetivoMeta)} • Faltam ${RotaCalculator.formatBrl(falta)}", color = ColorsRF.Muted, fontSize = 12.sp)
+                                  LinearProgressIndicator(progress = { (state.objetivoGuardado / state.objetivoMeta).toFloat().coerceIn(0f, 1f) }, color = ColorsRF.Orange, trackColor = ColorsRF.Border, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                              }
+                              CardRF {
+                                  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                      Text("Gastos (Gasolina ${RotaCalculator.formatBrl(gas)})", color = Color.White, fontWeight = FontWeight.Bold)
+                                      Text(RotaCalculator.formatBrl(gastos), color = Color.White, fontWeight = FontWeight.Bold)
+                                  }
+                                  TextButton(onClick = { showDespesa = true }) { Text("+ Registrar gasto", color = ColorsRF.Orange) }
+                              }
+                              CardRF {
+                                  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                      Text("Adiantamentos", color = Color.White, fontWeight = FontWeight.Bold)
+                                      Text(RotaCalculator.formatBrl(adiants), color = ColorsRF.Red, fontWeight = FontWeight.Bold)
+                                  }
+                                  TextButton(onClick = { showAdiantamento = true }) { Text("+ Lançar adiantamento / cliente pagou direto", color = ColorsRF.Orange) }
+                              }
+                              Surface(color = ColorsRF.GreenSoft, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, ColorsRF.Green)) {
+                                  Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                                      Text("Sobrou livre na noite", color = Color(0xFFD1FAE5), fontSize = 12.sp)
+                                      Text(RotaCalculator.formatBrl(sobrou), color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                                  }
+                              }
+                          }
+
+                          AbaRF.MOTO -> Column(
+                              Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                              verticalArrangement = Arrangement.spacedBy(10.dp)
+                          ) {
+                              Text("Moto", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                              CardRF {
+                                  Text(state.modeloMoto, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                  Text("Placa: ${state.placaMoto} • Última calibragem: ${state.ultimaCalibragem}", color = ColorsRF.Muted, fontSize = 12.sp)
+                              }
+                              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                  CardRF(Modifier.weight(1f)) {
+                                      Text("Pneu traseiro", color = ColorsRF.Muted, fontSize = 12.sp)
+                                      Text("${state.pneuTraseiroPsi} libras", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                      TextButton(onClick = { persist(state.copy(ultimaCalibragem = RotaCalculator.dataAtual())) }) { Text("Calibrei agora", color = ColorsRF.Green, fontSize = 12.sp) }
+                                  }
+                                  CardRF(Modifier.weight(1f)) {
+                                      Text("Pneu dianteiro", color = ColorsRF.Muted, fontSize = 12.sp)
+                                      Text("${state.pneuDianteiroPsi} libras", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                      TextButton(onClick = { persist(state.copy(ultimaCalibragem = RotaCalculator.dataAtual())) }) { Text("Calibrei agora", color = ColorsRF.Orange, fontSize = 12.sp) }
+                                  }
+                              }
+                              CardRF {
+                                  val pct = RotaCalculator.usoOleoPct(state)
+                                  val falta = RotaCalculator.faltaOleoKm(state)
+                                  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                      Column {
+                                          Text("Troca de óleo (${state.tipoOleo})", color = Color.White, fontWeight = FontWeight.Bold)
+                                          Text("Próxima em $falta km", color = ColorsRF.Muted, fontSize = 12.sp)
+                                      }
+                                      Text("$pct%", color = ColorsRF.Orange, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                                  }
+                                  LinearProgressIndicator(progress = { pct / 100f }, color = ColorsRF.Orange, trackColor = ColorsRF.Border, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                                  TextButton(onClick = { persist(state.copy(kmUltimaTrocaOleo = state.odometroKm)) }) { Text("Troquei o óleo agora", color = ColorsRF.Orange) }
+                              }
+                              var odoTxt by remember(state.odometroKm) { mutableStateOf(state.odometroKm.toString()) }
+                              CardRF {
+                                  Text("Odômetro manual (painel da moto)", color = ColorsRF.Muted, fontSize = 12.sp)
+                                  Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                      OutlinedTextField(value = odoTxt, onValueChange = { odoTxt = it }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                                      Button(
+                                          onClick = {
+                                              odoTxt.replace(",", ".").toDoubleOrNull()?.let {
+                                                  persist(state.copy(odometroKm = it))
+                                                  Toast.makeText(ctx, "Odômetro atualizado!", Toast.LENGTH_SHORT).show()
+                                              }
+                                          },
+                                          colors = ButtonDefaults.buttonColors(containerColor = ColorsRF.Orange)
+                                      ) { Text("Salvar") }
+                                  }
+                              }
+                          }
+                      }
+                  }
+              }
+
+              if (showNovaEntrega) {
+                  var end by remember { mutableStateOf(entregaEditando?.endereco ?: "") }
+                  var taxa by remember { mutableStateOf(entregaEditando?.taxaBase?.toString() ?: "") }
+                  var km by remember { mutableStateOf(entregaEditando?.distanciaIdaKm?.toString() ?: "2.0") }
+                  var ret by remember { mutableStateOf(entregaEditando?.temRetorno ?: false) }
+                  var mesmaSaida by remember { mutableStateOf(false) }
+
+                  AlertDialog(
+                      onDismissRequest = { showNovaEntrega = false }, containerColor = ColorsRF.Card,
+                      title = { Text(if (entregaEditando == null) "Lançar entrega" else "Editar entrega", color = Color.White) },
+                      text = {
+                          Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                              OutlinedTextField(value = end, onValueChange = { end = it }, label = { Text("Endereço") })
+                              OutlinedTextField(value = taxa, onValueChange = { taxa = it }, label = { Text("Taxa Coyote (R$)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                              OutlinedTextField(value = km, onValueChange = { km = it }, label = { Text("Distância ida (km)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                              Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(ret, { ret = it }); Text("Retorno / Maquininha (+R$ 2)", color = Color.White, fontSize = 13.sp) }
+                              if (entregaEditando == null && state.entregas.isNotEmpty()) {
+                                  Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(mesmaSaida, { mesmaSaida = it }); Text("Mesma saída da anterior", color = Color.White, fontSize = 13.sp) }
+                              }
+                          }
+                      },
+                      confirmButton = {
+                          Button(colors = ButtonDefaults.buttonColors(containerColor = ColorsRF.Orange), onClick = {
+                              val t = taxa.replace(",", ".").toDoubleOrNull() ?: 0.0
+                              val k = km.replace(",", ".").toDoubleOrNull() ?: 2.0
+                              if (end.isNotBlank()) {
+                                  val edit = entregaEditando
+                                  if (edit != null) {
+                                      persist(state.copy(entregas = state.entregas.map { if (it.id == edit.id) it.copy(endereco = end, taxaBase = t, distanciaIdaKm = k, temRetorno = ret) else it }))
+                                  } else {
+                                      val saidaId = if (mesmaSaida && state.entregas.isNotEmpty()) state.entregas.last().saidaId else state.proximoSaidaId
+                                      val proxId = if (mesmaSaida) state.proximoSaidaId else state.proximoSaidaId + 1
+                                      val nova = Entrega(System.currentTimeMillis(), saidaId, end, t, ret, false, k, RotaCalculator.horaAtual())
+                                      persist(state.copy(proximoSaidaId = proxId, entregas = state.entregas + nova))
+                                  }
+                                  showNovaEntrega = false
+                              }
+                          }) { Text("Salvar") }
+                      },
+                      dismissButton = { TextButton({ showNovaEntrega = false }) { Text("Cancelar") } }
+                  )
+              }
+
+              if (showPerguntaDestino) {
+                  AlertDialog(
+                      onDismissRequest = { showPerguntaDestino = false }, containerColor = ColorsRF.Card,
+                      title = { Text("Você vai pra casa ou pra loja?", color = Color.White, fontWeight = FontWeight.Bold) },
+                      text = { Text("O GPS detecta sua chegada automaticamente e avisa com som alto.", color = ColorsRF.Muted) },
+                      confirmButton = {
+                          Button(colors = ButtonDefaults.buttonColors(containerColor = ColorsRF.Orange), onClick = {
+                              persist(state.copy(estadoTurno = EstadoTurno.INDO_LOJA)); showPerguntaDestino = false
+                          }) { Text("Indo pra Loja") }
+                      },
+                      dismissButton = {
+                          Button(colors = ButtonDefaults.buttonColors(containerColor = ColorsRF.Green), onClick = {
+                              persist(state.copy(estadoTurno = EstadoTurno.INDO_CASA)); showPerguntaDestino = false
+                          }) { Text("Indo pra Casa") }
+                      }
+                  )
+              }
+
+              if (showDespesa) {
+                  var cat by remember { mutableStateOf("Gasolina") }
+                  var desc by remember { mutableStateOf("") }
+                  var valTxt by remember { mutableStateOf("") }
+                  AlertDialog(
+                      onDismissRequest = { showDespesa = false }, containerColor = ColorsRF.Card,
+                      title = { Text("Registrar gasto", color = Color.White) },
+                      text = {
+                          Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                              OutlinedTextField(value = cat, onValueChange = { cat = it }, label = { Text("Categoria (Gasolina, Dia, Noite, Revisão, Pneu)") })
+                              OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text("Descrição") })
+                              OutlinedTextField(value = valTxt, onValueChange = { valTxt = it }, label = { Text("Valor (R$)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                          }
+                      },
+                      confirmButton = {
+                          Button(colors = ButtonDefaults.buttonColors(containerColor = ColorsRF.Orange), onClick = {
+                              val v = valTxt.replace(",", ".").toDoubleOrNull() ?: 0.0
+                              if (v > 0) {
+                                  persist(state.copy(despesas = state.despesas + Despesa(System.currentTimeMillis(), cat, desc.ifBlank { cat }, v, RotaCalculator.dataAtual())))
+                                  showDespesa = false
+                              }
+                          }) { Text("Salvar") }
+                      }
+                  )
+              }
+
+              if (showAdiantamento) {
+                  var valTxt by remember { mutableStateOf("") }
+                  var forma by remember { mutableStateOf("Pix") }
+                  var origem by remember { mutableStateOf("Loja") }
+                  var obs by remember { mutableStateOf("") }
+                  AlertDialog(
+                      onDismissRequest = { showAdiantamento = false }, containerColor = ColorsRF.Card,
+                      title = { Text("Adiantamento / Cliente pagou direto", color = Color.White) },
+                      text = {
+                          Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                              OutlinedTextField(value = valTxt, onValueChange = { valTxt = it }, label = { Text("Valor (R$)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                              OutlinedTextField(value = forma, onValueChange = { forma = it }, label = { Text("Pix ou Dinheiro") })
+                              OutlinedTextField(value = origem, onValueChange = { origem = it }, label = { Text("Origem (Loja ou Cliente)") })
+                              OutlinedTextField(value = obs, onValueChange = { obs = it }, label = { Text("Observação") })
+                          }
+                      },
+                      confirmButton = {
+                          Button(colors = ButtonDefaults.buttonColors(containerColor = ColorsRF.Orange), onClick = {
+                              val v = valTxt.replace(",", ".").toDoubleOrNull() ?: 0.0
+                              if (v > 0) {
+                                  persist(state.copy(adiantamentos = state.adiantamentos + Adiantamento(System.currentTimeMillis(), v, forma, origem, obs)))
+                                  showAdiantamento = false
+                              }
+                          }) { Text("Salvar") }
+                      }
+                  )
+              }
+
+              if (showConfig) {
+                  var nome by remember { mutableStateOf(state.nomeEntregador) }
+                  var loja by remember { mutableStateOf(state.nomeLoja) }
+                  var moto by remember { mutableStateOf(state.modeloMoto) }
+                  var inicio by remember { mutableStateOf(state.horaInicio) }
+                  var fim by remember { mutableStateOf(state.horaFim) }
+                  var metaKm by remember { mutableStateOf(state.metaReaisPorKm.toString()) }
+                  var turnoSel by remember { mutableStateOf(state.turno) }
+
+                  AlertDialog(
+                      onDismissRequest = { showConfig = false }, containerColor = ColorsRF.Card,
+                      title = { Text("Configurações", color = Color.White) },
+                      text = {
+                          Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                              OutlinedTextField(value = nome, onValueChange = { nome = it }, label = { Text("Seu nome") })
+                              OutlinedTextField(value = loja, onValueChange = { loja = it }, label = { Text("Nome da loja") })
+                              OutlinedTextField(value = moto, onValueChange = { moto = it }, label = { Text("Modelo da moto") })
+                              Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                  TipoTurno.entries.forEach { t ->
+                                      FilterChip(selected = turnoSel == t, onClick = { turnoSel = t; inicio = t.inicio; fim = t.fim }, label = { Text(t.label, fontSize = 10.sp) })
+                                  }
+                              }
+                              Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                  OutlinedTextField(value = inicio, onValueChange = { inicio = it }, label = { Text("Início") }, modifier = Modifier.weight(1f))
+                                  OutlinedTextField(value = fim, onValueChange = { fim = it }, label = { Text("Fim") }, modifier = Modifier.weight(1f))
+                              }
+                              OutlinedTextField(value = metaKm, onValueChange = { metaKm = it }, label = { Text("Meta semáforo (R$/km)") })
+                              TextButton(onClick = {
+                                  TrackingForegroundService.resetarContadores()
+                                  persist(state.copy(estadoTurno = EstadoTurno.NAO_INICIADO, entregas = emptyList(), despesas = emptyList(), adiantamentos = emptyList()))
+                                  showConfig = false
+                              }) { Text("Começar nova noite zerada", color = ColorsRF.Red) }
+                          }
+                      },
+                      confirmButton = {
+                          Button(colors = ButtonDefaults.buttonColors(containerColor = ColorsRF.Orange), onClick = {
+                              persist(state.copy(
+                                  nomeEntregador = nome, nomeLoja = loja, modeloMoto = moto,
+                                  turno = turnoSel, horaInicio = inicio, horaFim = fim,
+                                  metaReaisPorKm = metaKm.replace(",", ".").toDoubleOrNull() ?: 1.5
+                              ))
+                              showConfig = false
+                          }) { Text("Salvar") }
+                      }
+                  )
+              }
+
+              if (showHistorico) {
+                  val totalMes = state.historico.sumOf { it.ganhoTotal }
+                  AlertDialog(
+                      onDismissRequest = { showHistorico = false }, containerColor = ColorsRF.Card,
+                      title = { Text("Relatório Mensal & Pastas", color = Color.White) },
+                      text = {
+                          Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                              Text("Total acumulado nas noites salvas: ${RotaCalculator.formatBrl(totalMes)}", color = ColorsRF.Orange, fontWeight = FontWeight.Bold)
+                              if (state.historico.isEmpty()) Text("Nenhuma noite encerrada ainda.", color = ColorsRF.Muted)
+                              state.historico.forEach { h ->
+                                  CardRF {
+                                      Text("Pasta ${h.data}", color = Color.White, fontWeight = FontWeight.Bold)
+                                      Text("${h.entregasConcluidas} entregas • ${RotaCalculator.formatBrl(h.ganhoTotal)} • Sobrou ${RotaCalculator.formatBrl(h.sobrouLivre)}", color = ColorsRF.Muted, fontSize = 12.sp)
+                                      Text("${RotaCalculator.formatKm(h.kmRodados)} km • Casa ${h.esperaCasaMin}m • Loja ${h.esperaLojaMin}m", color = ColorsRF.Muted, fontSize = 11.sp)
+                                  }
+                              }
+                          }
+                      },
+                      confirmButton = { TextButton({ showHistorico = false }) { Text("Fechar") } }
+                  )
+              }
+
+              showRelatorioFinal?.let { rel ->
+                  AlertDialog(
+                      onDismissRequest = { showRelatorioFinal = null }, containerColor = ColorsRF.Card,
+                      title = { Text("Noite encerrada • Fim de expediente", color = Color.White, fontWeight = FontWeight.Bold) },
+                      text = {
+                          Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                              Text("Data: ${rel.data}", color = ColorsRF.Muted)
+                              Text("Entregues: ${rel.entregasConcluidas} (Não loc.: ${rel.naoLocalizados})", color = Color.White)
+                              Text("Ganho total: ${RotaCalculator.formatBrl(rel.ganhoTotal)}", color = ColorsRF.Green, fontWeight = FontWeight.Bold)
+                              Text("Gasolina: ${RotaCalculator.formatBrl(rel.gasolina)}", color = Color.White)
+                              Text("Guardado no cofrinho: ${RotaCalculator.formatBrl(rel.guardado)}", color = ColorsRF.Orange)
+                              Text("Sobrou livre: ${RotaCalculator.formatBrl(rel.sobrouLivre)}", color = Color.White, fontWeight = FontWeight.ExtraBold)
+                              Text("KM rodados: ${RotaCalculator.formatKm(rel.kmRodados)} km • Casa ${rel.esperaCasaMin}m • Loja ${rel.esperaLojaMin}m", color = ColorsRF.Muted, fontSize = 12.sp)
+                          }
+                      },
+                      confirmButton = { Button(colors = ButtonDefaults.buttonColors(containerColor = ColorsRF.Orange), onClick = { showRelatorioFinal = null }) { Text("OK, salvo na pasta") } }
+                  )
+              }
+          }
+
+          @Composable
+          fun CardRF(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+              Surface(modifier = modifier.fillMaxWidth(), color = ColorsRF.Card, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, ColorsRF.Border)) {
+                  Column(Modifier.padding(13.dp), content = content)
+              }
+          }
+          EOF
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configurar Gradle 8.10
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.10'
+
+      - name: Compilar APK Debug
+        run: gradle assembleDebug --no-daemon
+
+      - name: Liberar APK para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: RotaFixo-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
