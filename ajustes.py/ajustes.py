@@ -208,3 +208,54 @@ print('OK erros finais')
 if 'var mostrarConfirmarSenha' not in MAIN.read_text(encoding='utf-8'):
     _troca(MAIN, 'var confirmarSenha by remember { mutableStateOf("") }', 'var confirmarSenha by remember { mutableStateOf("") }\n    var mostrarConfirmarSenha by remember { mutableStateOf(false) }', 'var olhinho confirmar')
 print('OK var confirmar')
+# --- Kaue: nao localizado (lanche/taxa), botoes de estado na Noite, sem titulo Dinheiro ---
+def _obrig(path, old, new, nome):
+    txt = path.read_text(encoding='utf-8')
+    assert old in txt, 'PADRAO NAO ENCONTRADO: ' + nome
+    path.write_text(txt.replace(old, new, 1), encoding='utf-8')
+    print('OK obrigatorio', nome)
+_obrig(DATA, 'NAO_LOCALIZADO }', 'NAO_LOCALIZADO, NAO_LOCALIZADO_LANCHE, NAO_LOCALIZADO_TAXA }', 'enum status lanche/taxa')
+_obrig(DATA, 'it.status == StatusEntrega.ENTREGUE }.sumOf { it.taxa }', '(it.status == StatusEntrega.ENTREGUE || it.status == StatusEntrega.NAO_LOCALIZADO_TAXA) }.sumOf { it.taxa }', 'ganhoNoite soma taxa')
+_txt = DATA.read_text(encoding='utf-8')
+_txt = _txt.replace('it.status == StatusEntrega.NAO_LOCALIZADO }', '(it.status == StatusEntrega.NAO_LOCALIZADO || it.status == StatusEntrega.NAO_LOCALIZADO_LANCHE || it.status == StatusEntrega.NAO_LOCALIZADO_TAXA) }')
+DATA.write_text(_txt, encoding='utf-8')
+print('OK contagens nao localizado', _txt.count('NAO_LOCALIZADO_LANCHE'))
+_obrig(MAIN, 'var showPerguntaDestino by remember { mutableStateOf(false) }', 'var showPerguntaDestino by remember { mutableStateOf(false) }\n        var showPerguntaNaoLocalizado by remember { mutableStateOf(false) }', 'var pergunta nao localizado')
+_obrig(MAIN, 'persist(state.copy(entregas = state.entregas.map { if (it.id == proxima.id) it.copy(status = StatusEntrega.NAO_LOCALIZADO) else it })); showPerguntaDestino = true', 'showPerguntaNaoLocalizado = true', 'botao nao localizado pergunta')
+_dialogo = '''        if (showPerguntaNaoLocalizado) {
+            AlertDialog(onDismissRequest = { showPerguntaNaoLocalizado = false }, title = { Text("Cliente não localizado", fontWeight = FontWeight.Bold) }, text = {
+                Column {
+                    Text("O que aconteceu com essa entrega?", fontSize = 17.sp)
+                    Spacer(Modifier.height(14.dp))
+                    Button(onClick = { persist(state.copy(entregas = state.entregas.map { if (it.id == proxima?.id) it.copy(status = StatusEntrega.NAO_LOCALIZADO_LANCHE) else it })); showPerguntaNaoLocalizado = false; showPerguntaDestino = true }, modifier = Modifier.fillMaxWidth().height(64.dp), shape = RoundedCornerShape(16.dp)) { Text("🍔 Fiquei com o lanche", fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+                    Spacer(Modifier.height(10.dp))
+                    Button(onClick = { persist(state.copy(entregas = state.entregas.map { if (it.id == proxima?.id) it.copy(status = StatusEntrega.NAO_LOCALIZADO_TAXA) else it })); showPerguntaNaoLocalizado = false; showPerguntaDestino = true }, modifier = Modifier.fillMaxWidth().height(64.dp), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = VerdeRF)) { Text("💰 Ganhei a taxa", fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+                }
+            }, confirmButton = {}, dismissButton = { TextButton(onClick = { showPerguntaNaoLocalizado = false }) { Text("Cancelar", fontSize = 17.sp) } })
+        }
+'''
+_obrig(MAIN, '        if (showPerguntaDestino) {', _dialogo + '        if (showPerguntaDestino) {', 'dialogo lanche ou taxa')
+_botoes = '''            if (state.estadoTurno == EstadoTurno.INDO_CASA && state.voltarParaCasa) {
+                Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.ESPERANDO_CASA, inicioEsperaCasa = System.currentTimeMillis(), inicioEsperaLoja = 0L)) }, modifier = Modifier.fillMaxWidth().height(64.dp), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = VerdeRF)) { Text("🏠 Cheguei em casa", fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+                Spacer(Modifier.height(10.dp))
+            }
+            if (state.estadoTurno == EstadoTurno.INDO_LOJA || (state.estadoTurno == EstadoTurno.INDO_CASA && !state.voltarParaCasa)) {
+                Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.ESPERANDO_LOJA, inicioEsperaLoja = System.currentTimeMillis(), inicioEsperaCasa = 0L)) }, modifier = Modifier.fillMaxWidth().height(64.dp), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = VerdeRF)) { Text("🏪 Cheguei na loja", fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+                Spacer(Modifier.height(10.dp))
+            }
+            if (state.estadoTurno == EstadoTurno.ESPERANDO_LOJA) {
+                Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.ESPERANDO_LOJA, inicioEsperaLoja = if (state.inicioEsperaLoja > 0L) state.inicioEsperaLoja else System.currentTimeMillis(), inicioEsperaCasa = 0L)) }, modifier = Modifier.fillMaxWidth().height(64.dp), shape = RoundedCornerShape(16.dp)) { Text("⏳ Esperando pedido", fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+                Spacer(Modifier.height(10.dp))
+            }
+'''
+_obrig(MAIN, '            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {\n                CardRF(Modifier.weight(1.35f)) {', _botoes + '            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {\n                CardRF(Modifier.weight(1.35f)) {', 'botoes de estado na Noite')
+_txt = MAIN.read_text(encoding='utf-8')
+_txt2, _n = re.subn(r'[^\S\n]*Text\("Dinheiro"[^\n]*\n[^\S\n]*Spacer\(Modifier\.height\(12\.dp\)\)\n', '', _txt, count=1)
+assert _n == 1, 'titulo Dinheiro nao encontrado: %d' % _n
+_txt3, _n = re.subn(r'Column\(.*?\) \{\n(\s*)CofrinhosExtras', r'Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 16.dp)) {\n\1CofrinhosExtras', _txt2, count=1)
+assert _n == 1, 'coluna Dinheiro nao encontrada: %d' % _n
+MAIN.write_text(_txt3, encoding='utf-8')
+print('OK Dinheiro sem titulo, largura total')
+assert 'Fiquei com o lanche' in MAIN.read_text(encoding='utf-8')
+assert 'Cheguei em casa' in MAIN.read_text(encoding='utf-8')
+print('OK ajustes Kaue lanche/taxa/estado/dinheiro')
