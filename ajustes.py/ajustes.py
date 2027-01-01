@@ -319,7 +319,7 @@ for _o, _n in [
 ]:
     rep(_o, _n)
 # oleo sem intervalo nao pode dividir por zero
-rep('val usoOleoPct: Double get() = ((odometroKm - kmUltimaTrocaOleo) / intervaloOleoKm * 100.0).coerceIn(0.0, 100.0)',
+rep('fun usoOleoPct(s: RotaFixoState): Int {', 'fun usoOleoPct(s: RotaFixoState): Int { if (s.intervaloOleoKm <= 0.0) return 0')  #
     'val usoOleoPct: Double get() = if (intervaloOleoKm <= 0.0) 0.0 else ((odometroKm - kmUltimaTrocaOleo) / intervaloOleoKm * 100.0).coerceIn(0.0, 100.0)')
 
 # 2) Limpa valores salvos exatamente iguais aos padroes do Kaue (uma vez, na abertura)
