@@ -37,7 +37,7 @@ rep('put("status", e.status.name)', 'put("status", e.status.name).put("esperaCli
 rep('status = StatusEntrega.valueOf(x.optString("status", "PENDENTE"))', 'status = StatusEntrega.valueOf(x.optString("status", "PENDENTE")), esperaClienteInicio = x.optLong("esperaClienteInicio"), esperaClienteSegundos = x.optLong("esperaClienteSegundos"), naoLocalizadoOpcao = x.optString("naoLocalizadoOpcao"), enderecoErradoOpcao = x.optString("enderecoErradoOpcao"), clienteApareceu = x.optBoolean("clienteApareceu"), retornoValor = x.optDouble("retornoValor", 0.0)')
 rep('put("valorDiaria", s.valorDiaria)', 'put("valorDiaria", s.valorDiaria).put("valorRetorno", s.valorRetorno)')
 rep('valorDiaria = o.optDouble("valorDiaria", 0.0)', 'valorDiaria = o.optDouble("valorDiaria", 0.0), valorRetorno = o.optDouble("valorRetorno", 2.0)')
-rep('put("esperaLojaMin", h.esperaLojaMin)', 'put("esperaLojaMin", h.esperaLojaMin).put("esperaClienteMin", f.esperaClienteMin)')
+rep('put("esperaLojaMin", h.esperaLojaMin)', 'put("esperaLojaMin", h.esperaLojaMin).put("esperaClienteMin", h.esperaClienteMin)')
 rep('x.getInt("esperaLojaMin")', 'x.getInt("esperaLojaMin"), esperaClienteMin = x.optInt("esperaClienteMin")')
 rep('esperaLojaMin = (telemetria.esperaLojaSeg / 60).toInt(),', 'esperaLojaMin = (telemetria.esperaLojaSeg / 60).toInt(), esperaClienteMin = (state.entregas.sumOf { it.esperaClienteSegundos } / 60).toInt(),')
 rep('resumoEntregas = state.entregas.joinToString(', 'resumoEntregas = "Espera casa: ${(telemetria.esperaCasaSeg / 60)}min | Espera loja: ${(telemetria.esperaLojaSeg / 60)}min | Espera cliente: ${(state.entregas.sumOf { it.esperaClienteSegundos } / 60)}min" + 10.toChar() + state.entregas.joinToString(')
@@ -74,24 +74,24 @@ fun relatorioTextoRF(state: RotaFixoState, esperaCasaSeg: Long, esperaLojaSeg: L
     if (state.historico.isNotEmpty()) { appendLine("--- Historico ---"); state.historico.forEach { appendLine(it.resumoEntregas) } }
 }
 fun exportarTextoRF(ctx: android.content.Context, texto: String) {
-    val i = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_SUBJECT, "RotaFixo - Relatorio"); putExtra(Intent.EXTRA_TEXT, texto) }
-    ctx.startActivity(Intent.createChooser(i, "Exportar texto"))
+    val i = android.content.Intent(android.content.Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_SUBJECT, "RotaFixo - Relatorio"); putExtra(Intent.EXTRA_TEXT, texto) }
+    ctx.startActivity(android.content.Intent.createChooser(i, "Exportar texto"))
 }
 fun exportarPdfRF(ctx: android.content.Context, texto: String) {
-    val doc = PdfDocument(); val paint = Paint().apply { textSize = 12f }
+    val doc = android.graphics.pdf.PdfDocument(); val paint = android.graphics.Paint().apply { textSize = 12f }
     val linhas = texto.lines(); var idx = 0; var pagina = 1
     while (idx < linhas.size || pagina == 1) {
-        val page = doc.startPage(PdfDocument.PageInfo.Builder(595, 842, pagina).create())
+        val page = doc.startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(595, 842, pagina).create())
         var y = 40f
         while (idx < linhas.size && y < 800f) { page.canvas.drawText(linhas[idx].take(95), 36f, y, paint); y += 16f; idx++ }
         doc.finishPage(page); pagina++
         if (idx >= linhas.size) break
     }
-    val arq = File(ctx.cacheDir, "rotafixo-relatorio.pdf")
-    FileOutputStream(arq).use { doc.writeTo(it) }; doc.close()
-    val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".fileprovider", arq)
-    val i = Intent(Intent.ACTION_SEND).apply { type = "application/pdf"; putExtra(Intent.EXTRA_STREAM, uri); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-    ctx.startActivity(Intent.createChooser(i, "Exportar PDF"))
+    val arq = java.io.File(ctx.cacheDir, "rotafixo-relatorio.pdf")
+    java.io.FileOutputStream(arq).use { doc.writeTo(it) }; doc.close()
+    val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".fileprovider", arq)
+    val i = android.content.Intent(android.content.Intent.ACTION_SEND).apply { type = "application/pdf"; putExtra(Intent.EXTRA_STREAM, uri); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+    ctx.startActivity(android.content.Intent.createChooser(i, "Exportar PDF"))
 }
 '''
 ACOES = '''
