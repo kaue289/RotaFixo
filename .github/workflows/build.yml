@@ -8,7 +8,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    steps:
+    steps:      
+      - uses: actions/checkout@v4
+                  
       - name: Criar projeto RotaFixo completo
         run: |
           mkdir -p app/src/main/res/drawable
@@ -1500,6 +1502,8 @@ jobs:
           }
           EOF
 
+      - name: Aplicar ajustes.py
+        run: python3 ajustes.py/ajustes.py
       - name: Configurar Java 17
         uses: actions/setup-java@v4
         with:
