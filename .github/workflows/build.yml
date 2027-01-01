@@ -583,7 +583,7 @@ jobs:
               }
 
               override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-                  if (intent?.action == ACTION_TESTAR_SOM) {
+                  if (intent?.action == ACTION_PARAR_SOM) { pararAlerta(); return START_STICKY }; if (intent?.action == ACTION_TESTAR_SOM) { if (tocando) { pararAlerta(); return START_STICKY };
                       tocarAlerta("Rota Fixo ativo! Alerta sonoro funcionando.")
                       return START_STICKY
                   }
