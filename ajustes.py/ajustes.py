@@ -40,8 +40,7 @@ rep('valorDiaria = o.optDouble("valorDiaria", 0.0)', 'valorDiaria = o.optDouble(
 rep('put("esperaLojaMin", h.esperaLojaMin)', 'put("esperaLojaMin", h.esperaLojaMin).put("esperaClienteMin", f.esperaClienteMin)')
 rep('x.getInt("esperaLojaMin")', 'x.getInt("esperaLojaMin"), esperaClienteMin = x.optInt("esperaClienteMin")')
 rep('esperaLojaMin = (telemetria.esperaLojaSeg / 60).toInt(),', 'esperaLojaMin = (telemetria.esperaLojaSeg / 60).toInt(), esperaClienteMin = (state.entregas.sumOf { it.esperaClienteSegundos } / 60).toInt(),')
-rep('resumoEntregas = state.entregas.joinToString("\n")', 'resumoEntregas = "Espera casa: ${(telemetria.esperaCasaSeg / 60)}min | Espera loja: ${(telemetria.esperaLojaSeg / 60)}min | Espera cliente: ${(state.entregas.sumOf { it.esperaClienteSegundos } / 60)}min\n" + state.entregas.joinToString("\n")')
-rep('import android.os.Bundle', 'import android.os.Bundle\nimport android.content.Intent\nimport android.graphics.Paint\nimport android.graphics.pdf.PdfDocument\nimport androidx.core.content.FileProvider\nimport java.io.File\nimport java.io.FileOutputStream')
+rep('resumoEntregas = state.entregas.joinToString(', 'resumoEntregas = "Espera casa: ${(telemetria.esperaCasaSeg / 60)}min | Espera loja: ${(telemetria.esperaLojaSeg / 60)}min | Espera cliente: ${(state.entregas.sumOf { it.esperaClienteSegundos } / 60)}min" + 10.toChar() + state.entregas.joinToString(')
 HELPERS = '''
 fun fmtTempoRF(seg: Long): String = "%02d:%02d".format(seg / 60, seg % 60)
 fun relatorioTextoRF(state: RotaFixoState, esperaCasaSeg: Long, esperaLojaSeg: Long): String = buildString {
