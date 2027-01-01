@@ -136,7 +136,7 @@ fun AcoesEntregaRF(e: Entrega, state: RotaFixoState, onStateChange: (RotaFixoSta
 }
 '''
 rep('class MainActivity', HELPERS + ACOES + '\nclass MainActivity')
-rep('DINHEIRO("Dinheiro", Icons.Default.AttachMoney),', 'DINHEIRO("Dinheiro", Icons.Default.AttachMoney),\n    RELATORIOS("Relatórios", Icons.Default.List),')
+rep('DINHEIRO("Dinheiro", Icons.Default.Payments),', 'DINHEIRO("Dinheiro", Icons.Default.Payments),\n    RELATORIOS("Relatórios", Icons.Default.List),')
 rep_re(r'[^\n]*Text\("Dinheiro"[^\n]*\n', '')
 RELATORIOS = '''AbaRF.RELATORIOS -> {
                     val textoRel = relatorioTextoRF(state, telemetria.esperaCasaSeg, telemetria.esperaLojaSeg)
@@ -171,8 +171,8 @@ RELATORIOS = '''AbaRF.RELATORIOS -> {
                     }
                 }
                 '''
-rep('AbaRF.MOTO -> {', RELATORIOS + 'AbaRF.MOTO -> {')
-rep('entregas = state.entregas + entrega', 'entregas = listOf(entrega) + state.entregas')
+rep('AbaRF.MOTO -> Column(', RELATORIOS + 'AbaRF.MOTO -> Column(')
+rep('entregas = state.entregas + nova', 'entregas = listOf(nova) + state.entregas')
 rep('if (e.temRetorno) Text("Retorno (+R$ 2)", color = ColorsRF.Orange, fontSize = 11.sp)', 'AcoesEntregaRF(e, state) { persist(it) }')
 rep('Text(if (proxima?.temRetorno == true) "Retorno ATIVO (+R$ 2)" else "Retorno (+R$ 2)", color = ColorsRF.Text)', 'Text("Retorno")')
 rep('temRetorno = !it.temRetorno', 'temRetorno = !it.temRetorno, retornoValor = state.valorRetorno')
@@ -186,7 +186,7 @@ man.write_text(mt.replace('</application>', provider), encoding='utf-8')
 xml = pathlib.Path('app/src/main/res/xml/file_paths.xml')
 xml.parent.mkdir(parents=True, exist_ok=True)
 xml.write_text('<?xml version="1.0" encoding="utf-8"?>\n<paths><cache-path name="cache" path="." /></paths>\n', encoding='utf-8')
-for trecho in ['ESPERANDO_CLIENTE', 'Exportar texto', 'Exportar PDF', 'Cliente apareceu', 'AcoesEntregaRF', 'listOf(entrega) + state.entregas', 'valorRetorno']:
+for trecho in ['ESPERANDO_CLIENTE', 'Exportar texto', 'Exportar PDF', 'Cliente apareceu', 'AcoesEntregaRF', 'listOf(nova) + state.entregas', 'valorRetorno']:
     contem(trecho)
 assert not any('Text("Dinheiro"' in p.read_text(encoding='utf-8') for p in arquivos()), 'titulo Dinheiro ainda existe'
 print('AJUSTES OK - atualizacao completa aplicada')
