@@ -374,7 +374,7 @@ rep('Text("Moto", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight
                             Button(onClick = { persist(state.copy(tipoOleo = mOleo.trim(), intervaloOleoKm = parseMoto(mIntervalo), kmUltimaTrocaOleo = parseMoto(mOdo).takeIf { it > 0.0 } ?: state.odometroKm)) }, modifier = Modifier.weight(1f)) { Text("Troquei agora") }
                         }
                     }
-                    GastosMotoRF(state, persist)''')
+                    GastosMotoRF(state) { persist(it) }''')
 
 # gastos: revisao/pneu/corrente/peca ou nome livre, valor, data, lista c/ excluir e total
 rep('@Composable\nfun CardRF', '''@Composable
