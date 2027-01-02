@@ -472,7 +472,7 @@ fun TelaLoginRF(onOk: (String) -> Unit) {
     var carregando by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Spacer(Modifier.height(40.dp))
-        Text("rotafixo_prefs", fontSize = 32.sp, fontWeight = FontWeight.Bold)
+        Text("RotaFixo", fontSize = 32.sp, fontWeight = FontWeight.Bold)
         Text(if (cadastro) "Criar conta" else "Entrar na sua conta", fontSize = 20.sp, fontWeight = FontWeight.Bold)
         OutlinedTextField(email, { email = it }, label = { Text("E-mail") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(senha, { senha = it }, label = { Text("Senha") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
