@@ -420,14 +420,14 @@ fun CardRF''')
 # 4) Botoes do turno: indo pra loja / cheguei / esperando / sai / cheguei em casa
 rep('Text("✓  Entreguei  ✓", fontSize = 17.sp, fontWeight = FontWeight.Bold) }', '''Text("✓  Entreguei  ✓", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
                     Text("Onde você está agora?", fontWeight = FontWeight.Bold)
-                    Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.INDO_LOJA, estadoDesde = System.currentTimeMillis())) }, modifier = Modifier.fillMaxWidth()) { Text("Tô indo pra loja") }
+                    Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.INDO_LOJA)) }, modifier = Modifier.fillMaxWidth()) { Text("Tô indo pra loja") }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.ESPERANDO_LOJA, estadoDesde = System.currentTimeMillis())) }, modifier = Modifier.weight(1f)) { Text("Cheguei na loja") }
-                        Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.ESPERANDO_LOJA, estadoDesde = System.currentTimeMillis())) }, modifier = Modifier.weight(1f)) { Text("Esperando pedido") }
+                        Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.ESPERANDO_LOJA)) }, modifier = Modifier.weight(1f)) { Text("Cheguei na loja") }
+                        Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.ESPERANDO_LOJA)) }, modifier = Modifier.weight(1f)) { Text("Esperando pedido") }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.EM_ROTA, estadoDesde = System.currentTimeMillis())) }, modifier = Modifier.weight(1f)) { Text("Saí com entrega") }
-                        Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.ESPERANDO_CASA, estadoDesde = System.currentTimeMillis())) }, modifier = Modifier.weight(1f)) { Text("Cheguei em casa") }
+                        Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.EM_ENTREGA)) }, modifier = Modifier.weight(1f)) { Text("Saí com entrega") }
+                        Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.ESPERANDO_CASA)) }, modifier = Modifier.weight(1f)) { Text("Cheguei em casa") }
                     }''')
 
 # 5) Login/cadastro Firebase restaurado + sincronizacao Firestore
@@ -472,7 +472,7 @@ fun TelaLoginRF(onOk: (String) -> Unit) {
     var carregando by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Spacer(Modifier.height(40.dp))
-        Text("RotaFixo", fontSize = 32.sp, fontWeight = FontWeight.Bold)
+        Text("rotafixo_prefs", fontSize = 32.sp, fontWeight = FontWeight.Bold)
         Text(if (cadastro) "Criar conta" else "Entrar na sua conta", fontSize = 20.sp, fontWeight = FontWeight.Bold)
         OutlinedTextField(email, { email = it }, label = { Text("E-mail") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(senha, { senha = it }, label = { Text("Senha") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
@@ -512,8 +512,8 @@ fun TelaLoginRF(onOk: (String) -> Unit) {
 fun CardRF''')
 
 # RotaStorage: json p/ sincronizar
-rep('fun save(ctx: Context, s: RotaFixoState) {', '''fun paraJson(ctx: Context, state: RotaFixoState): String { save(ctx, state); return ctx.getSharedPreferences("rotafixo", Context.MODE_PRIVATE).getString("state_v2", "{}") ?: "{}" }
-    fun deJson(ctx: Context, raw: String): RotaFixoState? = try { ctx.getSharedPreferences("rotafixo", Context.MODE_PRIVATE).edit().putString("state_v2", raw).apply(); load(ctx) } catch (e: Exception) { null }
+rep('fun save(ctx: Context, s: RotaFixoState) {', '''fun paraJson(ctx: Context, state: RotaFixoState): String { save(ctx, state); return ctx.getSharedPreferences("rotafixo_prefs", Context.MODE_PRIVATE).getString("state_json", "{}") ?: "{}" }
+    fun deJson(ctx: Context, raw: String): RotaFixoState? = try { ctx.getSharedPreferences("rotafixo_prefs", Context.MODE_PRIVATE).edit().putString("state_json", raw).apply(); load(ctx) } catch (e: Exception) { null }
     fun save(ctx: Context, s: RotaFixoState) {''')
 
 # Firebase no build (plugin, dependencias, internet, google-services.json)
@@ -541,3 +541,29 @@ fun hojeMoto(): String = java.time.LocalDate.now().format(java.time.format.DateT
 
 @Composable
 fun CardRF''')
+
+# 6) Maquina de estados: estado mostrado = acao; botoes grandes sempre na Noite
+# lancar entrega pendente = saindo/esperando cliente, nunca esperando em casa
+rep('persist(state.copy(entregas = state.entregas + nova))',
+    'persist(state.copy(estadoTurno = EstadoTurno.EM_ENTREGA, entregas = state.entregas + nova))')
+# entreguei / nao localizado: continua EM_ENTREGA (esperando cliente) ate responder destino
+rep('persist(state.copy(entregas = lista))',
+    'persist(state.copy(estadoTurno = EstadoTurno.EM_ENTREGA, entregas = lista))', 2)
+# botoes grandes sempre visiveis na Noite, logo abaixo do cartao de estado
+rep('Text("Taxas da noite", color = ColorsRF.Muted, fontSize = 12.sp)', '''Text("Onde você está agora?", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.INDO_LOJA)) }, modifier = Modifier.weight(1f).height(64.dp)) { Text("Ir pra loja", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+                        Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.INDO_CASA)) }, modifier = Modifier.weight(1f).height(64.dp)) { Text("Ir pra casa", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.ESPERANDO_LOJA)) }, modifier = Modifier.weight(1f).height(64.dp)) { Text("Cheguei na loja", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+                        Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.ESPERANDO_CASA)) }, modifier = Modifier.weight(1f).height(64.dp)) { Text("Cheguei em casa", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.ESPERANDO_LOJA)) }, modifier = Modifier.weight(1f).height(64.dp)) { Text("Esperando pedido", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+                        Button(onClick = { persist(state.copy(estadoTurno = EstadoTurno.EM_ENTREGA)) }, modifier = Modifier.weight(1f).height(64.dp)) { Text("Saí com entrega", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+                    }
+                    Text("Taxas da noite", color = ColorsRF.Muted, fontSize = 12.sp)''')
+for _t in ['Ir pra loja', 'Ir pra casa', 'Esperando pedido', 'Cheguei na loja', 'Cheguei em casa']:
+    contem(_t)
+print('ESTADOS OK')
