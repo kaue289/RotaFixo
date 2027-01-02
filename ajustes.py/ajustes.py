@@ -544,8 +544,8 @@ fun CardRF''')
 
 # 6) Maquina de estados: estado mostrado = acao; botoes grandes sempre na Noite
 # lancar entrega pendente = saindo/esperando cliente, nunca esperando em casa
-rep('persist(state.copy(entregas = listOf(nova) + state.entregas))',
-    'persist(state.copy(estadoTurno = EstadoTurno.EM_ENTREGA, entregas = listOf(nova) + state.entregas))')
+rep('persist(state.copy(proximoSaidaId = proxId, entregas = listOf(nova) + state.entregas))',
+    'persist(state.copy(estadoTurno = EstadoTurno.EM_ENTREGA, proximoSaidaId = proxId, entregas = listOf(nova) + state.entregas))')
 # entreguei / nao localizado: continua EM_ENTREGA (esperando cliente) ate responder destino
 rep('persist(state.copy(entregas = lista))',
     'persist(state.copy(estadoTurno = EstadoTurno.EM_ENTREGA, entregas = lista))', 2)
