@@ -436,27 +436,27 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore''')
-rep('RotaStorage.save(ctx, novo)', 'RotaStorage.save(ctx, novo); FirebaseSync.enviar(novo)')
+rep('RotaStorage.save(ctx, novo)', 'RotaStorage.save(ctx, novo); FirebaseSync.enviar(ctx, novo)')
 rep('LaunchedEffect(Unit) {', '''var usuarioEmail by remember { mutableStateOf(FirebaseAuth.getInstance().currentUser?.email) }
     if (usuarioEmail == null) {
         TelaLoginRF { email ->
             usuarioEmail = email
-            FirebaseSync.carregar { remoto -> if (remoto != null) persist(remoto) else FirebaseSync.enviar(state) }
+            FirebaseSync.carregar(ctx) { remoto -> if (remoto != null) persist(remoto) else FirebaseSync.enviar(ctx, state) }
         }
         return
     }
     LaunchedEffect(Unit) {''', 1)
 rep('@Composable\nfun CardRF', '''object FirebaseSync {
-    fun enviar(state: RotaFixoState) {
+    fun enviar(ctx: android.content.Context, state: RotaFixoState) {
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
         FirebaseFirestore.getInstance().collection("usuarios").document(uid)
-            .set(mapOf("estadoJson" to RotaStorage.paraJson(state), "atualizadoEm" to System.currentTimeMillis()))
+            .set(mapOf("estadoJson" to RotaStorage.paraJson(ctx, state), "atualizadoEm" to System.currentTimeMillis()))
     }
-    fun carregar(onResult: (RotaFixoState?) -> Unit) {
+    fun carregar(ctx: android.content.Context, onResult: (RotaFixoState?) -> Unit) {
         val uid = FirebaseAuth.getInstance().currentUser?.uid
         if (uid == null) { onResult(null); return }
         FirebaseFirestore.getInstance().collection("usuarios").document(uid).get()
-            .addOnSuccessListener { doc -> onResult(doc.getString("estadoJson")?.let { RotaStorage.deJson(it) }) }
+            .addOnSuccessListener { doc -> onResult(doc.getString("estadoJson")?.let { RotaStorage.deJson(ctx, it) }) }
             .addOnFailureListener { onResult(null) }
     }
 }
@@ -512,9 +512,9 @@ fun TelaLoginRF(onOk: (String) -> Unit) {
 fun CardRF''')
 
 # RotaStorage: json p/ sincronizar
-rep('fun save(ctx: Context, state: RotaFixoState) {', '''fun paraJson(state: RotaFixoState): String = toJson(state).toString()
-    fun deJson(raw: String): RotaFixoState? = try { fromJson(JSONObject(raw)) } catch (e: Exception) { null }
-    fun save(ctx: Context, state: RotaFixoState) {''')
+rep('fun save(ctx: Context, s: RotaFixoState) {', '''fun paraJson(ctx: Context, state: RotaFixoState): String { save(ctx, state); return ctx.getSharedPreferences("rotafixo", Context.MODE_PRIVATE).getString("state_v2", "{}") ?: "{}" }
+    fun deJson(ctx: Context, raw: String): RotaFixoState? = try { ctx.getSharedPreferences("rotafixo", Context.MODE_PRIVATE).edit().putString("state_v2", raw).apply(); load(ctx) } catch (e: Exception) { null }
+    fun save(ctx: Context, s: RotaFixoState) {''')
 
 # Firebase no build (plugin, dependencias, internet, google-services.json)
 patch_arquivo('build.gradle.kts', 'id("org.jetbrains.kotlin.android")', 'id("com.google.gms.google-services") version "4.4.2" apply false\n    id("org.jetbrains.kotlin.android")')
