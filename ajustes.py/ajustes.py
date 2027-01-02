@@ -548,7 +548,7 @@ rep('persist(state.copy(proximoSaidaId = proxId, entregas = listOf(nova) + state
     'persist(state.copy(estadoTurno = EstadoTurno.EM_ENTREGA, proximoSaidaId = proxId, entregas = listOf(nova) + state.entregas))')
 # entreguei / nao localizado: continua EM_ENTREGA (esperando cliente) ate responder destino
 rep('persist(state.copy(entregas = lista))',
-    'persist(state.copy(estadoTurno = EstadoTurno.EM_ENTREGA, entregas = lista))', 2)
+    'persist(state.copy(estadoTurno = EstadoTurno.EM_ENTREGA, entregas = lista))', 3)
 # botoes grandes sempre visiveis na Noite, logo abaixo do cartao de estado
 rep('Text("Taxas da noite", color = ColorsRF.Muted, fontSize = 12.sp)', '''Text("Onde você está agora?", fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
