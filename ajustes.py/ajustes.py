@@ -396,7 +396,7 @@ fun GastosMotoRF(state: RotaFixoState, persist: (RotaFixoState) -> Unit) {
         Button(onClick = {
             val v = parseNumero(valor)
             if (nome.isNotBlank() && v > 0.0) {
-                persist(state.copy(despesas = state.despesas + Despesa(System.currentTimeMillis(), data.ifBlank { hojeTexto() }, "moto:" + nome.trim(), v)))
+                persist(state.copy(despesas = state.despesas + Despesa(System.currentTimeMillis(), "moto:" + nome.trim(), "", v, data.ifBlank { hojeTexto() })))
                 nome = ""; valor = ""
             }
         }, modifier = Modifier.fillMaxWidth()) { Text("Registrar gasto da moto") }
