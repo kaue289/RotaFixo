@@ -348,30 +348,30 @@ rep('Text("Moto", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight
                     var mDiant by remember(state.pneuDianteiroPsi) { mutableStateOf(if (state.pneuDianteiroPsi == 0) "" else state.pneuDianteiroPsi.toString()) }
                     var mTras by remember(state.pneuTraseiroPsi) { mutableStateOf(if (state.pneuTraseiroPsi == 0) "" else state.pneuTraseiroPsi.toString()) }
                     var mOleo by remember(state.tipoOleo) { mutableStateOf(state.tipoOleo) }
-                    var mIntervalo by remember(state.intervaloOleoKm) { mutableStateOf(if (state.intervaloOleoKm == 0.0) "" else numeroTexto(state.intervaloOleoKm)) }
-                    var mOdo by remember(state.odometroKm) { mutableStateOf(if (state.odometroKm == 0.0) "" else numeroTexto(state.odometroKm)) }
+                    var mIntervalo by remember(state.intervaloOleoKm) { mutableStateOf(if (state.intervaloOleoKm == 0.0) "" else numeroMoto(state.intervaloOleoKm)) }
+                    var mOdo by remember(state.odometroKm) { mutableStateOf(if (state.odometroKm == 0.0) "" else numeroMoto(state.odometroKm)) }
                     CardRF {
                         Text("Minha moto", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                        CampoTextoRF("Modelo da moto", mModelo) { mModelo = it }
-                        CampoTextoRF("Placa", mPlaca) { mPlaca = it }
-                        CampoTextoRF("Odômetro atual (km)", mOdo) { mOdo = it }
-                        Button(onClick = { persist(state.copy(modeloMoto = mModelo.trim(), placaMoto = mPlaca.trim(), odometroKm = parseNumero(mOdo))) }, modifier = Modifier.fillMaxWidth()) { Text("Salvar moto") }
+                        CampoMotoRF("Modelo da moto", mModelo) { mModelo = it }
+                        CampoMotoRF("Placa", mPlaca) { mPlaca = it }
+                        CampoMotoRF("Odômetro atual (km)", mOdo) { mOdo = it }
+                        Button(onClick = { persist(state.copy(modeloMoto = mModelo.trim(), placaMoto = mPlaca.trim(), odometroKm = parseMoto(mOdo))) }, modifier = Modifier.fillMaxWidth()) { Text("Salvar moto") }
                     }
                     CardRF {
                         Text("Calibragem dos pneus", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                        CampoTextoRF("Libras pneu dianteiro", mDiant) { mDiant = it }
-                        CampoTextoRF("Libras pneu traseiro", mTras) { mTras = it }
+                        CampoMotoRF("Libras pneu dianteiro", mDiant) { mDiant = it }
+                        CampoMotoRF("Libras pneu traseiro", mTras) { mTras = it }
                         if (state.ultimaCalibragem.isNotBlank()) Text("Última calibragem: " + state.ultimaCalibragem, color = Color.Gray)
-                        Button(onClick = { persist(state.copy(pneuDianteiroPsi = mDiant.filter { it.isDigit() }.toIntOrNull() ?: 0, pneuTraseiroPsi = mTras.filter { it.isDigit() }.toIntOrNull() ?: 0, ultimaCalibragem = hojeTexto())) }, modifier = Modifier.fillMaxWidth()) { Text("Calibrei agora") }
+                        Button(onClick = { persist(state.copy(pneuDianteiroPsi = mDiant.filter { it.isDigit() }.toIntOrNull() ?: 0, pneuTraseiroPsi = mTras.filter { it.isDigit() }.toIntOrNull() ?: 0, ultimaCalibragem = hojeMoto())) }, modifier = Modifier.fillMaxWidth()) { Text("Calibrei agora") }
                     }
                     CardRF {
                         Text("Troca de óleo", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                        CampoTextoRF("Marca / nome do óleo", mOleo) { mOleo = it }
-                        CampoTextoRF("Intervalo de troca (km)", mIntervalo) { mIntervalo = it }
-                        if (state.intervaloOleoKm > 0.0) Text("Próxima troca: " + numeroTexto(state.kmUltimaTrocaOleo + state.intervaloOleoKm) + " km", color = Color.Gray)
+                        CampoMotoRF("Marca / nome do óleo", mOleo) { mOleo = it }
+                        CampoMotoRF("Intervalo de troca (km)", mIntervalo) { mIntervalo = it }
+                        if (state.intervaloOleoKm > 0.0) Text("Próxima troca: " + numeroMoto(state.kmUltimaTrocaOleo + state.intervaloOleoKm) + " km", color = Color.Gray)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { persist(state.copy(tipoOleo = mOleo.trim(), intervaloOleoKm = parseNumero(mIntervalo))) }, modifier = Modifier.weight(1f)) { Text("Salvar óleo") }
-                            Button(onClick = { persist(state.copy(tipoOleo = mOleo.trim(), intervaloOleoKm = parseNumero(mIntervalo), kmUltimaTrocaOleo = parseNumero(mOdo).takeIf { it > 0.0 } ?: state.odometroKm)) }, modifier = Modifier.weight(1f)) { Text("Troquei agora") }
+                            Button(onClick = { persist(state.copy(tipoOleo = mOleo.trim(), intervaloOleoKm = parseMoto(mIntervalo))) }, modifier = Modifier.weight(1f)) { Text("Salvar óleo") }
+                            Button(onClick = { persist(state.copy(tipoOleo = mOleo.trim(), intervaloOleoKm = parseMoto(mIntervalo), kmUltimaTrocaOleo = parseMoto(mOdo).takeIf { it > 0.0 } ?: state.odometroKm)) }, modifier = Modifier.weight(1f)) { Text("Troquei agora") }
                         }
                     }
                     GastosMotoRF(state, persist)''')
@@ -381,7 +381,7 @@ rep('@Composable\nfun CardRF', '''@Composable
 fun GastosMotoRF(state: RotaFixoState, persist: (RotaFixoState) -> Unit) {
     var nome by remember { mutableStateOf("") }
     var valor by remember { mutableStateOf("") }
-    var data by remember { mutableStateOf(hojeTexto()) }
+    var data by remember { mutableStateOf(hojeMoto()) }
     val gastos = state.despesas.filter { it.categoria.startsWith("moto:") }
     CardRF {
         Text("Manutenção e gastos da moto", fontWeight = FontWeight.Bold, fontSize = 17.sp)
@@ -390,13 +390,13 @@ fun GastosMotoRF(state: RotaFixoState, persist: (RotaFixoState) -> Unit) {
                 OutlinedButton(onClick = { nome = op }) { Text(op) }
             }
         }
-        CampoTextoRF("O que gastou (nome livre)", nome) { nome = it }
-        CampoTextoRF("Valor (R$)", valor) { valor = it }
-        CampoTextoRF("Data", data) { data = it }
+        CampoMotoRF("O que gastou (nome livre)", nome) { nome = it }
+        CampoMotoRF("Valor (R$)", valor) { valor = it }
+        CampoMotoRF("Data", data) { data = it }
         Button(onClick = {
-            val v = parseNumero(valor)
+            val v = parseMoto(valor)
             if (nome.isNotBlank() && v > 0.0) {
-                persist(state.copy(despesas = state.despesas + Despesa(System.currentTimeMillis(), "moto:" + nome.trim(), "", v, data.ifBlank { hojeTexto() })))
+                persist(state.copy(despesas = state.despesas + Despesa(System.currentTimeMillis(), "moto:" + nome.trim(), "", v, data.ifBlank { hojeMoto() })))
                 nome = ""; valor = ""
             }
         }, modifier = Modifier.fillMaxWidth()) { Text("Registrar gasto da moto") }
@@ -405,12 +405,12 @@ fun GastosMotoRF(state: RotaFixoState, persist: (RotaFixoState) -> Unit) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(g.categoria.removePrefix("moto:"), fontWeight = FontWeight.Bold)
-                    Text(g.data + " • " + moeda(g.valor), color = Color.Gray, fontSize = 13.sp)
+                    Text(g.data + " • " + moedaMoto(g.valor), color = Color.Gray, fontSize = 13.sp)
                 }
                 TextButton(onClick = { persist(state.copy(despesas = state.despesas - g)) }) { Text("Excluir") }
             }
         }
-        Text("Total gastos da moto: " + moeda(gastos.sumOf { it.valor }), fontWeight = FontWeight.Bold)
+        Text("Total gastos da moto: " + moedaMoto(gastos.sumOf { it.valor }), fontWeight = FontWeight.Bold)
     }
 }
 
@@ -529,3 +529,15 @@ print('OK google-services.json')
 for _trecho in ['Tô indo pra loja', 'Cheguei na loja', 'Esperando pedido', 'Saí com entrega', 'Cheguei em casa', 'Calibrei agora', 'Troquei agora', 'Manutenção e gastos da moto', 'Esqueci minha senha', 'Confirmar senha', 'FirebaseAuth', 'FirebaseFirestore']:
     contem(_trecho)
 print('AJUSTES MOTO+LOGIN OK')
+
+rep('@Composable\nfun CardRF', '''@Composable
+fun CampoMotoRF(rotulo: String, valor: String, onChange: (String) -> Unit) {
+    OutlinedTextField(valor, onChange, label = { Text(rotulo) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+}
+fun parseMoto(t: String): Double = t.trim().replace(".", "").replace(",", ".").toDoubleOrNull() ?: t.trim().replace(",", ".").toDoubleOrNull() ?: 0.0
+fun numeroMoto(v: Double): String = if (v % 1.0 == 0.0) v.toLong().toString() else String.format(java.util.Locale.US, "%.1f", v)
+fun moedaMoto(v: Double): String = "R$ " + String.format(java.util.Locale("pt", "BR"), "%.2f", v)
+fun hojeMoto(): String = java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+
+@Composable
+fun CardRF''')
